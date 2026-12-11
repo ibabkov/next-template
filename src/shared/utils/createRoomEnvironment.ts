@@ -4,7 +4,7 @@ import { PMREMGenerator, type WebGPURenderer } from 'three/webgpu';
 
 /**
  * Renders three.js's built-in room into a reflection map, which PBR materials reflect once it is a scene's environment.
- * It needs no file. The caller owns the returned texture and disposes it.
+ * It needs no file. The texture belongs to the renderer and is freed with it.
  */
 export function createRoomEnvironment(renderer: WebGPURenderer, blur: number): Texture {
 	const generator = new PMREMGenerator(renderer);

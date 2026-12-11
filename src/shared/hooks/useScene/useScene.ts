@@ -1,6 +1,6 @@
 import { useThree } from '@react-three/fiber';
 import { useActions, useWorld } from 'koota/react';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 import { actions } from '@/shared/ecs/actions';
 import { useAppStore } from '@/shared/stores';
@@ -36,13 +36,17 @@ export function useScene(name: string, spawnContents: ScenePrefab, options: IUse
 	const { loadScene, unloadScene } = useActions(actions);
 	const renderer = useThree(state => state.gl);
 	const sceneGraph = useThree(state => state.scene);
+	// Reads the list as it is when the scene unloads, so a new array on a re-render does not reload the scene.
+	const disposeOwned = useEffectEvent(() => {
+		owns.forEach(instances => Object.values(instances).forEach(instance => instance.dispose()));
+	});
 
 	useEffect(() => {
 		const scene = loadScene(name, spawnContents);
 
 		return () => {
 			unloadScene(scene);
-			owns.forEach(instances => Object.values(instances).forEach(instance => instance.dispose()));
+			disposeOwned();
 
 			if (process.env.NODE_ENV === 'development') {
 				let objects = 0;
@@ -60,6 +64,5 @@ export function useScene(name: string, spawnContents: ScenePrefab, options: IUse
 				addLeakWarnings(warnings);
 			}
 		};
-		// `owns` lists module-level instances, so it is left out: a new array on each render must not reload the scene.
 	}, [name, spawnContents, loadScene, unloadScene, world, renderer, sceneGraph, addLeakWarnings]);
 }

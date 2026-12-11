@@ -1,9 +1,8 @@
 'use client';
 
 import { Canvas } from '@react-three/fiber';
-import type { World } from 'koota';
 import { WorldProvider } from 'koota/react';
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useState, useSyncExternalStore } from 'react';
 
 import { MAX_PIXEL_RATIO } from '@/shared/constants';
 import {
@@ -13,7 +12,7 @@ import {
 	InputController,
 	SceneSwitchController,
 } from '@/shared/controllers/canvas';
-import { createAppWorld } from '@/shared/ecs/world';
+import { createAppWorldLifetime } from '@/shared/ecs/world';
 import { selectActiveScene, useAppStore } from '@/shared/stores';
 import type { Pipeline, SceneList, SceneRoutes } from '@/shared/types';
 import { createRenderer, isRenderingSupported } from '@/shared/utils';
@@ -27,6 +26,10 @@ const DevHudController =
 	process.env.NODE_ENV === 'development'
 		? lazy(() => import('../DevHudController').then(module => ({ default: module.DevHudController })))
 		: null;
+
+const getNoWorld = () => null;
+const assumeSupported = () => true;
+const subscribeToNothing = () => () => {};
 
 export interface IApplicationControllerProps {
 	scenes: SceneList;
@@ -43,19 +46,11 @@ export interface IApplicationControllerProps {
 export const ApplicationController = (props: IApplicationControllerProps) => {
 	const { scenes, routes, pipeline, children } = props;
 	const activeScene = useAppStore(selectActiveScene);
-	const [world, setWorld] = useState<World | null>(null);
-	const [isSupported, setIsSupported] = useState(true);
-
-	useEffect(() => {
-		const world = createAppWorld();
-
-		setWorld(world);
-		setIsSupported(isRenderingSupported());
-
-		// Freed one step later, after the controllers below have run their own cleanup against it.
-		// eslint-disable-next-line no-restricted-syntax -- the app owns its world
-		return () => queueMicrotask(() => world.destroy());
-	}, []);
+	const [worldLifetime] = useState(createAppWorldLifetime);
+	// Both are facts of the browser, so React reads them as external stores: on the server there is no world yet,
+	// and rendering counts as supported until the browser says otherwise.
+	const world = useSyncExternalStore(worldLifetime.subscribe, worldLifetime.getWorld, getNoWorld);
+	const isSupported = useSyncExternalStore(subscribeToNothing, isRenderingSupported, assumeSupported);
 
 	if (activeScene && !isSupported) {
 		return <StatusPage title={'Not supported'} description={'This browser cannot display 3D graphics'} />;

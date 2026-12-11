@@ -1,4 +1,4 @@
-import { createAppWorld } from '@/shared/ecs/world';
+import { createAppWorld, destroyAppWorld } from '@/shared/ecs/world';
 
 import { afterTest } from './afterTest';
 
@@ -6,7 +6,7 @@ import { afterTest } from './afterTest';
 export function createTestWorld() {
 	const world = createAppWorld();
 
-	afterTest(() => world.destroy());
+	afterTest(() => destroyAppWorld(world));
 
 	return world;
 }
