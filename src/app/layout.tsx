@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
 	return (
 		<html lang={LANGUAGE}>
-			<body>
+			<body suppressHydrationWarning>
 				<Layout>
 					<RootController>{children}</RootController>
 				</Layout>
