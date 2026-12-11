@@ -24,4 +24,18 @@ npm run update         # npm-check-updates (targets latest, see .ncurc.json)
 - There is no standalone typecheck script; type errors surface through `npm run build` (or `npx tsc --noEmit`).
 - CI (`.github/workflows/ci.yml`) runs `npm ci`, `lint`, `test`, `format:check`, `build` on Node 24 — run those four before considering a change done.
 - Node >= 24 and npm >= 10 are enforced (`engine-strict=true` in `.npmrc`).
-- Husky is installed via `prepare`, but no git hooks are defined.
+- A husky `pre-push` hook runs `lint` and `test`; nothing runs on commit.
+
+## Lint rules
+
+ESLint enforces the architecture. The rules live in `eslint/`, one concern per file:
+
+| File            | Enforces                                                                                       |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| `boundaries.js` | The import allow-list: what each layer may import, from the project and from packages          |
+| `callBans.js`   | What each layer may not call, such as `.spawn()` outside prefabs or `useFrame` in a controller |
+| `tests.js`      | Test guardrails: no mocks of project modules, no snapshots, no lookups by position             |
+
+- A layer is a folder of a module (`src/shared` or `src/scenes/<name>`). A file outside every known layer is an error.
+- The project's own messages have three parts: what is wrong, why, and the fix. Follow the fix; do not disable the rule.
+- A new package or folder is denied until its row in `boundaries.js` changes. Changing a row is an architecture decision: ask first.
