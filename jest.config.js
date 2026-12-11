@@ -37,5 +37,7 @@ const projects = [
 
 // next/jest resolves one project at a time, so each project gets the Next.js transform and module mocks.
 export default async () => ({
+	// Half the cores: with one worker per core, a worker process now and then crashed on a machine that was busy with other work.
+	maxWorkers: '50%',
 	projects: await Promise.all(projects.map(project => createJestConfig(project)())),
 });
