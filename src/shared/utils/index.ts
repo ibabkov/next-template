@@ -1,4 +1,5 @@
 export * from './createRenderer';
+export * from './createRoomEnvironment';
 export * from './isBrowser';
 export * from './isDesktop';
 export * from './isRenderingSupported';

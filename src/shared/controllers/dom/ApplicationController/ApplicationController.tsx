@@ -6,7 +6,7 @@ import { WorldProvider } from 'koota/react';
 import React, { useEffect, useState } from 'react';
 
 import { MAX_PIXEL_RATIO } from '@/shared/constants';
-import { FrameloopController, SceneSwitchController } from '@/shared/controllers/canvas';
+import { EnvironmentController, FrameloopController, SceneSwitchController } from '@/shared/controllers/canvas';
 import { createAppWorld } from '@/shared/ecs/world';
 import { selectActiveScene, useAppStore } from '@/shared/stores';
 import type { Pipeline, SceneList } from '@/shared/types';
@@ -53,8 +53,14 @@ export const ApplicationController = (props: IApplicationControllerProps) => {
 			{world && (
 				<WorldProvider world={world}>
 					{activeScene && (
-						<Canvas frameloop="demand" dpr={[1, MAX_PIXEL_RATIO]} gl={({ canvas }) => createRenderer(canvas as HTMLCanvasElement)}>
+						<Canvas
+							frameloop="demand"
+							shadows="percentage"
+							dpr={[1, MAX_PIXEL_RATIO]}
+							gl={({ canvas }) => createRenderer(canvas as HTMLCanvasElement)}
+						>
 							<FrameloopController pipeline={pipeline} />
+							<EnvironmentController />
 							<SceneSwitchController scenes={scenes} />
 						</Canvas>
 					)}
