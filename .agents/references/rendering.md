@@ -53,6 +53,7 @@ The controller finds the entity and gives the view a ref callback from `useObjec
 - **A ring item** fades through a per-instance attribute. `syncInstanceOpacity` writes it, and `fadePerInstance(material)` adds the TSL nodes that read it: `instancedOpacity` as the opacity, and `instancedVisibility` as the mask that leaves a faded-out item undrawn.
 - **Shadows:** the shadow of a fading object fades with it, with true transparency. Each fading material carries `fadingShadow(opacity)` as its `castShadowNode`: the shadow it casts is as strong as the material is opaque. `createRenderer` turns on `shadowMap.transmitted`, without which the renderer ignores such nodes.
 - **Shadow resolution:** the light's shadow camera covers only what casts a shadow, `SHADOW_CAMERA_EXTENT` around the origin. A wider scene needs a larger extent, or a larger `SHADOW_MAP_SIZE` to keep the shadows as fine.
+- **Shadow edges** are crisp, not blurred: three.js masks a shadow with what its caster wrote to the shadow map, which cuts the soft rim a filter would add. The `antialias` pass smooths them.
 
 ## Tween sequences
 
@@ -77,7 +78,9 @@ spawnTween(world, torus, [
 ## Postprocessing
 
 - A pass is a TSL function in `postprocessingPasses/` that takes the colour of the picture so far and returns the colour to show.
-- `EffectsController` builds the chain, `vignette(pass(scene, camera))`, in a `RenderPipeline`, and draws it in a frame callback with a priority, which takes the drawing over from React Three Fiber.
+- `EffectsController` builds the chain in a `RenderPipeline` and draws it in a frame callback with a priority, which takes the drawing over from React Three Fiber.
+- The chain is `antialias(renderOutput(vignette(pass(scene, camera))))`: the scene, the passes that work on its light, the output transform (tone mapping and the screen's colour space), then the passes that work on the picture as it is shown. The chain applies the transform itself, so the pipeline's own is switched off.
+- `antialias` smooths hard edges inside a surface, above all the edges of shadows. The renderer's own antialiasing only smooths the outlines of objects, and a shadow map with texels finer than a pixel still gives an edge that is on or off per pixel.
 - Unmount `EffectsController` and the scene is drawn directly again.
 
 ## The shared environment

@@ -1,10 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
-import { pass } from 'three/tsl';
+import { pass, renderOutput } from 'three/tsl';
 import { RenderPipeline } from 'three/webgpu';
 
 import { useRenderer } from '@/shared/hooks';
-import { vignette } from '@/shared/postprocessingPasses';
+import { antialias, vignette } from '@/shared/postprocessingPasses';
 
 /** Runs after the pipeline of FrameloopController. A frame callback with a priority also takes the drawing over from React Three Fiber. */
 const DRAW_PRIORITY = 1;
@@ -20,7 +20,11 @@ export const EffectsController = () => {
 	const effects = useRef<RenderPipeline>(null);
 
 	useEffect(() => {
-		const chain = new RenderPipeline(renderer, vignette(pass(sceneGraph, camera)));
+		// The scene, then the vignette, then the output transform: tone mapping and the screen's colour space.
+		// Antialiasing comes last, on the picture as it is shown, so the chain applies the transform itself.
+		const chain = new RenderPipeline(renderer, antialias(renderOutput(vignette(pass(sceneGraph, camera)))));
+
+		chain.outputColorTransform = false;
 
 		effects.current = chain;
 

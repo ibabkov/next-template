@@ -150,7 +150,7 @@ The torus scene's click is the example: `Clicked`, `spawnClicked`, `recordClick`
 ## Add a postprocessing pass
 
 1. A function in `postprocessingPasses/<name>.tsl.ts` that takes the colour of the picture so far and returns the colour to show.
-2. Add it to the chain in `EffectsController`: `vignette(grain(pass(scene, camera)))`.
+2. Add it to the chain in `EffectsController`. A pass that works on the scene's light goes inside `renderOutput(...)`, as `vignette` does; one that works on the picture as it is shown goes outside, as `antialias` does.
 
 ## Add a model or a texture
 
