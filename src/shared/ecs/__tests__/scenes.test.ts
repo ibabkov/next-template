@@ -1,0 +1,52 @@
+import { trait, type World } from 'koota';
+
+import { createTestWorld } from '@/shared/testing';
+
+import { actions } from '../actions';
+import { createPipeline } from '../systems/pipeline';
+import { sceneSystem } from '../systems/sceneSystem';
+
+const FRAME = 1 / 60;
+const Ticks = trait({ count: 0 });
+const testSceneSystem = sceneSystem('test');
+
+describe('scenes', () => {
+	it('leaves the world as it was once a scene is unloaded', () => {
+		const world = createTestWorld();
+		const { loadScene, unloadScene } = actions(world);
+		const entitiesBefore = world.entities.length;
+
+		const scene = loadScene('test', spawnNothing);
+
+		expect(world.entities.length).toBeGreaterThan(entitiesBefore);
+
+		unloadScene(scene);
+
+		expect(world.entities.length).toBe(entitiesBefore);
+	});
+
+	it('runs a scene system only while its scene is loaded', () => {
+		const world = createTestWorld();
+		const { loadScene, unloadScene } = actions(world);
+		const runPipeline = createPipeline([{ simulation: [testSceneSystem(countTick)] }]);
+
+		world.add(Ticks);
+		runPipeline(world, FRAME);
+		expect(world.get(Ticks)).toEqual({ count: 0 });
+
+		const scene = loadScene('test', spawnNothing);
+
+		runPipeline(world, FRAME);
+		expect(world.get(Ticks)).toEqual({ count: 1 });
+
+		unloadScene(scene);
+		runPipeline(world, FRAME);
+		expect(world.get(Ticks)).toEqual({ count: 1 });
+	});
+});
+
+function spawnNothing() {}
+
+function countTick(world: World) {
+	world.set(Ticks, ticks => ({ count: ticks.count + 1 }));
+}

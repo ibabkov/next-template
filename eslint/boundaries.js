@@ -274,11 +274,11 @@ const finerPolicies = [
 		allow: { to: [packageSelector('@react-three/fiber'), layer('controllers/canvas'), layer('ecs', { fileInternalPath: 'world.ts' })] },
 	},
 
-	// Tests reach every layer through its public entry, never a system.
+	// Tests reach every layer through its public entry, never a system: of ecs/systems only the pipeline and the scene wrapper.
 	{ from: [TESTS, layer('testing')], allow: { to: [ANYTHING] } },
 	{
 		from: [TESTS, layer('testing')],
-		disallow: { to: [layer(STAGE), layer('ecs/systems', { fileInternalPath: '!pipeline.ts' })] },
+		disallow: { to: [layer(STAGE), layer('ecs/systems', { fileInternalPath: '!(pipeline|sceneSystem).ts' })] },
 		message: message(
 			'Tests cannot import "{{ dependency.source }}".',
 			'a test that imports a system breaks when code is rearranged, not when behaviour breaks.',

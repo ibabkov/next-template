@@ -13,8 +13,5 @@ export interface SystemGroup {
 	runIf?: (world: World) => boolean;
 }
 
-/** The systems a module adds to the pipeline, by stage. */
-export type StageSystems = Partial<Record<StageName, System[]>>;
-
 /** Runs one frame: every stage in order. `delta` is the time since the previous frame, in seconds. */
 export type Pipeline = (world: World, delta: number) => void;

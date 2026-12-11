@@ -7,8 +7,13 @@ const createJestConfig = nextJest({ dir: './' });
 const NODE_LAYERS = ['ecs', 'stores', 'utils'];
 
 const base = {
-	// three's CommonJS entry is deprecated and only re-exports its ES module, so tests load that build directly.
-	moduleNameMapper: { '^three$': '<rootDir>/node_modules/three/build/three.module.js' },
+	// Tests load the ES module builds of two packages. three's CommonJS entry is deprecated and only re-exports that build.
+	// koota's two CommonJS entries each bundle their own copy of its core, so an entity made by one breaks in the other.
+	moduleNameMapper: {
+		'^three$': '<rootDir>/node_modules/three/build/three.module.js',
+		'^koota$': '<rootDir>/node_modules/koota/dist/index.js',
+		'^koota/react$': '<rootDir>/node_modules/koota/dist/react.js',
+	},
 };
 
 const projects = [

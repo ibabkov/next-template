@@ -2,7 +2,8 @@
 
 import React from 'react';
 
-import { pipeline } from '@/scenes';
+import { pipeline, scenes } from '@/scenes';
+import { AppStoreProvider } from '@/shared/stores';
 
 import { ApplicationController } from '../ApplicationController';
 
@@ -11,11 +12,17 @@ export interface IRootControllerProps {
 }
 
 /**
- * Hands the app what only the composition root knows.
+ * Mounts the app with what only the composition root knows: the scene list and the pipeline.
  * The one file under shared/ that imports from scenes/: the layout is a Server Component and cannot pass functions.
  */
 export const RootController = (props: IRootControllerProps) => {
 	const { children } = props;
 
-	return <ApplicationController pipeline={pipeline}>{children}</ApplicationController>;
+	return (
+		<AppStoreProvider>
+			<ApplicationController scenes={scenes} pipeline={pipeline}>
+				{children}
+			</ApplicationController>
+		</AppStoreProvider>
+	);
 };

@@ -1,4 +1,4 @@
-import type { Pipeline, StageSystems, SystemGroup } from '@/shared/types';
+import type { Pipeline, SceneStageSystems, SystemGroup } from '@/shared/types';
 
 import { FrameDelta } from '../traits/input';
 import { time } from './time';
@@ -12,11 +12,11 @@ const stages: SystemGroup[] = [
 	{ name: 'cleanup', systems: [] },
 ];
 
-/** Builds a pipeline: in each stage the shared systems run first, then those of the given modules. */
-export function createPipeline(modules: StageSystems[] = []): Pipeline {
+/** Builds a pipeline: in each stage the shared systems run first, then those of each scene. */
+export function createPipeline(scenes: SceneStageSystems[] = []): Pipeline {
 	const groups = stages.map(stage => ({
 		...stage,
-		systems: [...stage.systems, ...modules.flatMap(module => module[stage.name] ?? [])],
+		systems: [...stage.systems, ...scenes.flatMap(scene => scene[stage.name] ?? [])],
 	}));
 
 	return (world, delta) => {
