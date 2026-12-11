@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## What this is
 
-A starter template for Next.js (App Router) + React + TypeScript projects. It is intentionally minimal; placeholders (`APP_TITLE`, `APP_DESCRIPTION`, `DISPLAY_APP_TITLE` in `src/constants/app.ts` and `README.md`, the `name` in `package.json`) and `TODO` comments are meant to be replaced by whoever instantiates the template — leave them as placeholders when working on the template itself.
+A starter template for Next.js (App Router) + React + TypeScript projects. It is intentionally minimal; placeholders (`APP_TITLE`, `APP_DESCRIPTION`, `DISPLAY_APP_TITLE` in `src/shared/constants/app.ts` and `README.md`, the `name` in `package.json`) and `TODO` comments are meant to be replaced by whoever instantiates the template — leave them as placeholders when working on the template itself.
 
 ## Commands
 

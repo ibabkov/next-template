@@ -1,12 +1,12 @@
-import '../styles/globals.css';
-import '../styles/theme.css';
+import '@/styles/globals.css';
+import '@/styles/theme.css';
 
 import React from 'react';
 
 import type { Metadata, Viewport } from 'next';
 
-import { APP_DESCRIPTION, DISPLAY_APP_TITLE, LANGUAGE } from '../constants/app';
-import { Layout } from '../components/Layout';
+import { APP_DESCRIPTION, DISPLAY_APP_TITLE, LANGUAGE } from '@/shared/constants';
+import { Layout } from '@/shared/views/dom';
 
 export const metadata: Metadata = {
 	title: DISPLAY_APP_TITLE,

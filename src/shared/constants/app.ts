@@ -1,4 +1,4 @@
-import { Language } from '../types/language';
+import type { Language } from '@/shared/types';
 
 // TODO Change DISPLAY_APP_TITLE, APP_TITLE, APP_DESCRIPTION
 export const DISPLAY_APP_TITLE = 'DISPLAY_APP_TITLE';

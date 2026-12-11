@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const ApplicationContainer = () => {
+export const ApplicationController = () => {
 	return (
 		<>
 			<h1>Application</h1>

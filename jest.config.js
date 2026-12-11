@@ -4,7 +4,7 @@ const createJestConfig = nextJest({ dir: './' });
 
 // Layers that are plain TypeScript: their tests need no DOM.
 // Tests of every other layer render React and run in jsdom.
-const NODE_LAYERS = ['ecs', 'stores', 'utils', 'helpers'];
+const NODE_LAYERS = ['ecs', 'stores', 'utils'];
 
 const base = {
 	// three's CommonJS entry is deprecated and only re-exports its ES module, so tests load that build directly.

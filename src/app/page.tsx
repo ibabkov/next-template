@@ -1,5 +1,5 @@
-import { ApplicationContainer } from '../containers/Application';
+import { ApplicationController } from '@/shared/controllers/dom';
 
 export default function HomePage() {
-	return <ApplicationContainer />;
+	return <ApplicationController />;
 }
