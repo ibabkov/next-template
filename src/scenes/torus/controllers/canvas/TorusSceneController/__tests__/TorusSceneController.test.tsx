@@ -97,6 +97,21 @@ describe('TorusSceneController', () => {
 		);
 	});
 
+	it('stops a click on the torus, so that it does not reach a helmet behind it', async () => {
+		const world = createTestWorld();
+		const renderer = await renderTorusScene(world);
+		const click = createClick();
+
+		await renderer.advanceFrames(1, FRAME);
+		await renderer.fireEvent(renderer.scene.findByProps({ name: TORUS_NAME }), 'click', click);
+		await renderer.advanceFrames(1, FRAME);
+
+		expect(click.stopPropagation).toHaveBeenCalledTimes(1);
+		expect(tintsOf(renderer.scene.findByProps({ name: HELMETS_NAME }).instance as InstancedMesh)).toEqual(
+			Array.from({ length: RING_COUNT }, () => PALETTE[0]),
+		);
+	});
+
 	it('leaves the shared geometries alone when the scene unmounts', async () => {
 		const world = createTestWorld();
 		const renderer = await renderTorusScene(world);
@@ -150,6 +165,11 @@ function tintsOf(mesh: InstancedMesh) {
 
 		return `#${tint.getHexString()}`;
 	});
+}
+
+/** A click as React Three Fiber reports it, reduced to what the torus does with it. */
+function createClick() {
+	return { stopPropagation: jest.fn() };
 }
 
 /** Counts how often a three.js object is disposed from now on. */
