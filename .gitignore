@@ -35,3 +35,9 @@ yarn-error.log*
 
 # idea
 .idea
+
+# typescript
+*.tsbuildinfo
+
+# local working copies
+/tmp

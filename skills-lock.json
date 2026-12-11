@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "koota": {
+      "commit": "cb1d015e3bbd25c935d921323f25942f71cfebd6",
+      "computedHash": "a1a66c5356feaab8073595b32bd8e4313c8a3b247f126b8544b5bc8737476fd9",
+      "skillPath": "skills/koota/SKILL.md",
+      "source": "pmndrs/koota",
+      "sourceType": "github"
+    },
+    "zustand": {
+      "commit": "85e3a3919d9e0ec7f7302a5143ec4b3e66f5f6ad",
+      "computedHash": "5b3905affa28c03ab4ee01eca99cb462422fe1f9a910b2758d1e6552b03fc524",
+      "skillPath": "skills/zustand/SKILL.md",
+      "source": "oakoss/agent-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

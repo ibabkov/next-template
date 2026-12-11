@@ -40,3 +40,10 @@ next-env.d.ts
 
 # github
 .github
+
+# claude
+.claude
+
+# agent skills
+.agents
+skills-lock.json
