@@ -9,6 +9,7 @@ Guidance for AI coding agents working in this repository. It is also the short v
 - Start every change by reading this file and checking the change against it.
 - If the change would contradict this file, stop and ask what to do. Do not pick a side on your own.
 - If the decision is to go ahead anyway, change this file in the same change, so it never disagrees with the code.
+- An agent never makes itself a co-author of a commit: no `Co-Authored-By` line, in any commit, ever.
 
 ## What this is
 
