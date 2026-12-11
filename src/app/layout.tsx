@@ -6,6 +6,7 @@ import React from 'react';
 import type { Metadata, Viewport } from 'next';
 
 import { APP_DESCRIPTION, DISPLAY_APP_TITLE, LANGUAGE } from '@/shared/constants';
+import { RootController } from '@/shared/controllers/dom';
 import { Layout } from '@/shared/views/dom';
 
 export const metadata: Metadata = {
@@ -28,7 +29,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 	return (
 		<html lang={LANGUAGE}>
 			<body>
-				<Layout>{children}</Layout>
+				<Layout>
+					<RootController>{children}</RootController>
+				</Layout>
 			</body>
 		</html>
 	);
