@@ -2,6 +2,7 @@ import eslint from '@eslint/js';
 import nextPlugin from '@next/eslint-plugin-next';
 import prettierConfig from 'eslint-config-prettier';
 import boundaries from 'eslint-plugin-boundaries';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 import { elements, files, policies } from './eslint/boundaries.js';
@@ -18,6 +19,7 @@ export default tseslint.config(
 		plugins: {
 			'@next/next': nextPlugin,
 			boundaries,
+			'react-hooks': reactHooks,
 		},
 		settings: {
 			// Resolves the @/ alias, so the boundaries plugin sees which layer an import lands in.
@@ -29,6 +31,7 @@ export default tseslint.config(
 		rules: {
 			...nextPlugin.configs.recommended.rules,
 			...nextPlugin.configs['core-web-vitals'].rules,
+			...reactHooks.configs.recommended.rules,
 			'@typescript-eslint/interface-name-prefix': 'off',
 			'@typescript-eslint/explicit-function-return-type': 'off',
 			'@typescript-eslint/explicit-module-boundary-types': 'off',
