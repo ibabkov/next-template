@@ -9,8 +9,8 @@ A starter template for Next.js (App Router) + React + TypeScript projects. It is
 ## Commands
 
 ```bash
-npm run start:dev      # dev server (next dev --webpack) on http://localhost:3000
-npm run build          # production build (next build --webpack)
+npm run start:dev      # dev server on http://localhost:3000
+npm run build          # production build
 npm run start:prod     # serve the production build
 npm run lint           # eslint (flat config, only lints src/**)
 npm test               # jest, through next/jest (see jest.config.js)
