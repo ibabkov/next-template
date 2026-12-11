@@ -53,12 +53,11 @@ export function useScene(name: string, spawnContents: ScenePrefab, options: IUse
 
 				sceneGraph.traverse(() => objects++);
 
-				const warnings = reportLeaks(name, {
-					entities: world.entities.length,
-					'scene objects': objects,
-					geometries: renderer.info.memory.geometries,
-					textures: renderer.info.memory.textures,
-				});
+				const warnings = reportLeaks(
+					name,
+					{ entities: world.entities.length, 'scene objects': objects },
+					{ geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures },
+				);
 
 				warnings.forEach(warning => console.warn(warning));
 				addLeakWarnings(warnings);
