@@ -1,0 +1,102 @@
+# Architecture
+
+What each layer holds, how a scene lives, and where state goes. `AGENTS.md` has the short version.
+
+## Contents
+
+- [Layers](#layers)
+- [Rules between modules](#rules-between-modules)
+- [Scenes](#scenes)
+- [Loading](#loading)
+- [Stores](#stores)
+- [The frame loop](#the-frame-loop)
+
+## Layers
+
+Every module, `shared/` or a scene, has the same layers. A scene creates only the ones it needs.
+
+| Layer | Holds | Must not |
+| --- | --- | --- |
+| `ecs/traits/input/` | The latest facts from outside: `PointerPixels`, `Viewport`, `ObjectsVisibility`, `FrameRequest` | Hold derived or simulated values |
+| `ecs/traits/events/` | One-off requests as short-lived entities, tagged `IsEvent` | Outlive the frame that reads them |
+| `ecs/traits/refs/` | Links from an entity to its scene object: `Object3DRef`, `InstanceRef` | Be imported outside sync systems, actions and prefabs |
+| `ecs/traits/state/` | Everything the simulation owns: transforms, `Opacity`, `Time`, tags, relations | Be written by actions, controllers or views |
+| `ecs/prefabs/` | What each entity kind is made of. The only place that calls `spawn` | Hold behaviour |
+| `ecs/actions/` | Record input, events and refs; create entities through prefabs | Import systems or `state/` traits |
+| `ecs/systems/<stage>/` | Behaviour, one system per file, listed in order in the stage's `index.ts` | Import React; be imported by anything but the pipeline |
+| `ecs/utils/` | Helpers that need traits and are not a trait, system, prefab or action | Be imported from outside `ecs/` |
+| `controllers/canvas/`, `controllers/dom/` | View logic: reading state, handlers, local UI state | Write traits; use `useFrame`; return markup of their own |
+| `views/canvas/`, `views/dom/` | Passive markup | Import koota, zustand, ECS code or stores; use state or effect hooks |
+| `hooks/` | View logic shared by two or more controllers | Return markup |
+| `stores/` | zustand state that no system reads | Hold anything a system reads |
+| `materials/`, `shaders/`, `geometries/`, `textures/`, `postprocessingPasses/` | Plain three.js objects and TSL node functions | Import React or koota |
+| `constants/`, `types/`, `utils/` | Plain values, type declarations, pure functions | Import project state |
+| `testing/` | Test helpers and fakes | Be imported by anything but tests |
+
+Two controllers are exceptions to the `useFrame` ban: `FrameloopController` runs the pipeline, and `EffectsController` draws the postprocessing chain.
+
+## Rules between modules
+
+- A scene imports from `shared/`, never from another scene.
+- `shared/` never imports from a scene. The one exception is `RootController`, which imports `src/scenes/index.ts`.
+- `src/scenes/index.ts` is the only file that knows every scene. It lists the scene controllers, loaded on demand, the scenes' routes, and assembles the pipeline.
+- Code that a second scene needs moves to `shared/`.
+
+## Scenes
+
+A scene is a controller. React's mount and unmount is its lifecycle.
+
+```tsx
+// scenes/helmet/controllers/canvas/HelmetSceneController/HelmetSceneController.tsx
+export const HelmetSceneController = () => {
+	useScene(SCENE_NAME, spawnHelmetScene, { assets: [[GLTFLoader, HELMET_MODEL_URL]] });
+
+	return (
+		<>
+			<HelmetController />
+			<ToriController />
+		</>
+	);
+};
+```
+
+```ts
+// scenes/helmet/ecs/prefabs/spawnHelmetScene.ts
+export function spawnHelmetScene(scene: Scene) {
+	spawnHelmet(scene);
+
+	const ring = spawnInstances(scene, IsTorus);
+
+	for (let index = 0; index < RING_COUNT; index++) spawnTorus(scene, { instanceOf: ring, index });
+}
+```
+
+- **Load and unload:** `useScene` loads the scene's files, then calls `loadScene`, which spawns the scene entity and runs the scene prefab. On unmount it calls `unloadScene`, which destroys the scene entity and everything spawned through it.
+- **Scoped spawn:** a prefab spawns through the `scene` it receives, which adds the `InScene` relation. There is no other way to spawn inside a scene, so nothing is left behind.
+- **Options of `useScene`:** `assets` lists every file the scene needs, as `[Loader, url]` pairs. `owns` lists the folders of exported instances that only this scene uses, as in `owns: [geometries, materials]`; they are disposed on unload.
+- **Scene systems:** wrapped with `sceneSystem(SCENE_NAME)` and exported by stage from the scene's `index.ts`. They are in the pipeline from the start and run only while the scene is loaded.
+- **Requesting a scene:** a page renders `SceneRequestController` with the scene's name. It sets `activeScene` in the app store while mounted and clears it on unmount.
+- **Switching:** `SceneSwitchController` mounts the controller of the requested scene. The previous scene unmounts at once, while the next one loads. The canvas, the camera, the lights, the ground and everything shared stay.
+- **The canvas** sits in the root layout and is mounted only while a scene is requested. A status page requests none, so it mounts no canvas and loads nothing.
+
+## Loading
+
+- A scene lists its files in `assets`. Those not in the loader's cache start together, and each finished file is written to the app store as a share of the total.
+- The loader's cache is the only record of what is loaded. A scene whose files are cached opens with no loader.
+- The app store holds the requested scene (`activeScene`) and the scene on screen (`readyScene`). `LoadingController` shows the `Loader` view while they differ: while the scene's code downloads, its files load, or the renderer starts.
+- A controller reads a loaded file through a hook, such as `useHelmetModel`, and passes what it holds to views as props.
+
+## Stores
+
+One folder per store: the store with its actions, `selectors.ts`, and a provider made by `createStoreContext`. A store is created once per app instance through its provider, never as a module-level singleton, and is wrapped in `devtools` in development.
+
+| Store | Holds |
+| --- | --- |
+| `stores/app/` | The requested scene, the scene on screen, loading progress, leak warnings |
+| `stores/settings/` | What the user chose: `areObjectsVisible` |
+
+## The frame loop
+
+- `FrameloopController` asks React Three Fiber for a frame when `FrameRequest` changes, and runs the pipeline once per frame with the frame's delta, clamped to `MAX_DELTA`.
+- React Three Fiber draws the frame. When `EffectsController` is mounted it draws instead, through the postprocessing chain.
+- A hidden tab gets no frames, so the pipeline stops. Tweens and the fade throttle count pipeline time, so they go on from where they were.

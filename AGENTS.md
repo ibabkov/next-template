@@ -1,10 +1,21 @@
 # AGENTS.md
 
-This file provides guidance to AI coding agents when working with code in this repository.
+Guidance for AI coding agents working in this repository. It is also the short version of the architecture for people.
+
+## The contract
+
+`AGENTS.md` is the contract between the code and whoever changes it.
+
+- Start every change by reading this file and checking the change against it.
+- If the change would contradict this file, stop and ask what to do. Do not pick a side on your own.
+- If the decision is to go ahead anyway, change this file in the same change, so it never disagrees with the code.
 
 ## What this is
 
-A starter template for Next.js (App Router) + React + TypeScript projects. It is intentionally minimal; placeholders (`APP_TITLE`, `APP_DESCRIPTION`, `DISPLAY_APP_TITLE` in `src/shared/constants/app.ts` and `README.md`, the `name` in `package.json`) and `TODO` comments are meant to be replaced by whoever instantiates the template — leave them as placeholders when working on the template itself.
+A starter template for 3D web apps: Next.js (App Router), React, TypeScript, three.js through React Three Fiber, koota for all simulation state and logic, zustand for app and UI state. It ships a demo of two scenes that shows every pattern once.
+
+- It is a template for a big product, not a finished app. Keep the layers even when a feature is small, and keep each piece simple and free of repetition.
+- Placeholders (`APP_TITLE`, `APP_DESCRIPTION`, `DISPLAY_APP_TITLE` in `src/shared/constants/app.ts` and `README.md`, the `name` in `package.json`) and `TODO` comments are for whoever instantiates the template. Leave them when working on the template itself.
 
 ## Commands
 
@@ -20,16 +31,118 @@ npm run format:check   # prettier --check .
 npm run update         # npm-check-updates (targets latest, see .ncurc.json)
 ```
 
-- Tests sit in a `__tests__/` folder beside the code they cover. Jest runs two projects: `node` for the plain TypeScript layers listed in `jest.config.js`, `jsdom` for everything that renders React.
-- No test downloads a model: `jest.config.js` replaces three.js's glTF loader with the fake in `src/shared/testing/`.
-- There is no standalone typecheck script; type errors surface through `npm run build` (or `npx tsc --noEmit`).
-- CI (`.github/workflows/ci.yml`) runs `npm ci`, `lint`, `test`, `format:check`, `build` on Node 24 — run those four before considering a change done.
+- CI (`.github/workflows/ci.yml`) runs `npm ci`, `lint`, `test`, `format:check`, `build` on Node 24. Run those four before considering a change done.
+- There is no typecheck script: type errors surface through `npm run build` or `npx tsc --noEmit`.
 - Node >= 24 and npm >= 10 are enforced (`engine-strict=true` in `.npmrc`).
-- A husky `pre-push` hook runs `lint` and `test`; nothing runs on commit.
+- A husky `pre-push` hook runs `lint` and `test`. Nothing runs on commit.
+
+## Glossary
+
+- **Module** - `src/shared/`, or one scene in `src/scenes/<name>/`. Every module has the same layers.
+- **Layer** - A folder of a module with one job, such as `ecs/traits/state/` or `controllers/canvas/`. Lint decides what each layer may import and call.
+- **Scene** - A scene entity plus every entity spawned through it. In React, a `<Name>SceneController` that calls `useScene`.
+- **Trait** - koota data on an entity, in one of four folders: `input/`, `events/`, `refs/`, `state/`.
+- **Prefab** - `spawn<Name>`: the one definition of an entity kind, and the only code that calls `spawn`.
+- **Action** - The only way React changes the world. It records input, events and refs, and runs no logic.
+- **System** - A function of the world that holds behaviour. Systems run once per frame, in five stages.
+- **Sync system** - A system of the `sync` stage: the only code that writes to three.js objects.
+- **Controller** - A React component with view logic and no markup of its own. Its name ends in `Controller`.
+- **View** - A React component with markup and no logic: props in, JSX out.
+- **Instanced set** - An entity that one `InstancedMesh` draws. Its items are entities that point at it with `InstanceOf`.
+- **Event** - A short-lived entity tagged `IsEvent`: an action spawns it, systems read it in the next frame, the cleanup stage destroys it.
+
+## Design principles
+
+### State and logic live in koota
+
+React reports and draws. It never decides.
+
+```
+views  <-- props --  controllers  -- call --> actions --> traits <--> systems --> three.js
+(markup)             (view logic)   <-- read with hooks --            (behaviour)  (sync stage only)
+```
+
+- A controller reads traits with koota's hooks and calls actions. It writes nothing to the world.
+- An action records what happened in `input/`, `events/` or `refs/` traits. Systems own every `state/` trait.
+- Views cannot import koota, zustand or any ECS code.
+
+### Three kinds of state
+
+| Question                                                    | Lives in                      |
+| ----------------------------------------------------------- | ----------------------------- |
+| Does a system read it?                                      | A koota trait                 |
+| Does only the UI read it, and must it outlive a controller? | A zustand store               |
+| Does only one controller read it?                           | That controller's local state |
+
+A store value that must affect the world crosses over in one place: a sync controller watches the store and calls an action. `VisibilitySyncController` is the example.
+
+### One frame, five stages
+
+| Stage        | Job                                                  | Shared systems                                                        |
+| ------------ | ---------------------------------------------------- | --------------------------------------------------------------------- |
+| `time`       | Writes `Time`. Every other system reads time from it | `updateTime`                                                          |
+| `input`      | Turns recorded input into what simulation reads      | `normalizePointer`                                                    |
+| `simulation` | Reads input, events and state; writes state          | `rotateFromPointer`, `fadeOnVisibilityChange`, `advanceTweens`        |
+| `sync`       | Copies changed state to three.js                     | `syncObject3D`, `syncInstances`, `syncOpacity`, `syncInstanceOpacity` |
+| `cleanup`    | Destroys the events of the frame                     | `destroyEvents`                                                       |
+
+- A stage folder exports its ordered list from `index.ts`. `src/scenes/index.ts` assembles the one pipeline: shared systems first, then each scene's.
+- A scene's system is wrapped with `sceneSystem(SCENE_NAME)`, so it runs only while that scene is loaded.
+- Simulation never knows how an entity is drawn. Only sync systems import `traits/refs/`.
+
+### Frames are drawn on demand
+
+An idle scene draws nothing. Every action requests a frame, and a system requests one with `requestFrame(world)` for as long as it has work left: a running tween, an open throttle window.
+
+### Lifetime follows location
+
+| A three.js object that is                              | Lives as long as | Freed by                            |
+| ------------------------------------------------------ | ---------------- | ----------------------------------- |
+| Declared in a view's JSX                               | The view         | React Three Fiber, on unmount       |
+| An exported instance in a scene's folder               | The scene        | `useScene`, from the scene's `owns` |
+| An exported instance under `shared/`, or a loaded file | The app          | Nothing                             |
+
+Pass an exported or loaded object to a view as a prop, as in `geometry={torusGeometry}`. An object set through a prop is never disposed by the view.
+
+### Lint is the architecture
+
+A rule that fails names what is wrong, why, and the fix. Follow the fix. Do not disable the rule.
+
+## Directory structure
+
+```
+src/
+├── app/                      # routes: a page only renders SceneRequestController with a scene's name
+├── scenes/
+│   ├── index.ts              # composition root: scene list, routes, pipeline assembly
+│   └── <name>/               # one scene: the same layers as shared/, only those it needs
+│       └── index.ts          # exports SCENE_NAME, SCENE_ROUTE and the scene's systems
+├── shared/
+│   ├── ecs/                  # pure TypeScript, no React
+│   │   ├── traits/           # input/ events/ refs/ state/
+│   │   ├── prefabs/          # spawn<Name>
+│   │   ├── actions/          # the shared actions object
+│   │   ├── systems/          # time/ input/ simulation/ sync/ cleanup/, pipeline.ts, sceneSystem.ts
+│   │   ├── utils/            # ECS helpers, imported only from inside ecs/
+│   │   └── world.ts          # createAppWorld()
+│   ├── controllers/          # canvas/ inside <Canvas>, dom/ in the page
+│   ├── views/                # canvas/ and dom/
+│   ├── hooks/                # view logic shared by controllers
+│   ├── stores/               # one folder per zustand store
+│   ├── materials/ shaders/ geometries/ postprocessingPasses/   # plain three.js and TSL
+│   ├── constants/ types/ utils/                                # importable from every layer
+│   └── testing/              # test helpers and fakes, imported only by tests
+└── styles/
+public/
+├── shared/                   # files more than one scene uses
+└── scenes/<name>/            # files one scene uses
+```
+
+In koota's own terms: `ecs/` is the core, controllers and views are the features, a list controller is a Renderer, and a controller with its view is a View.
 
 ## Lint rules
 
-ESLint enforces the architecture. The rules live in `eslint/`, one concern per file:
+The rules live in `eslint/`, one concern per file:
 
 | File            | Enforces                                                                                       |
 | --------------- | ---------------------------------------------------------------------------------------------- |
@@ -37,6 +150,31 @@ ESLint enforces the architecture. The rules live in `eslint/`, one concern per f
 | `callBans.js`   | What each layer may not call, such as `.spawn()` outside prefabs or `useFrame` in a controller |
 | `tests.js`      | Test guardrails: no mocks of project modules, no snapshots, no lookups by position             |
 
-- A layer is a folder of a module (`src/shared` or `src/scenes/<name>`). A file outside every known layer is an error.
-- The project's own messages have three parts: what is wrong, why, and the fix. Follow the fix; do not disable the rule.
+- A file outside every known layer is an error.
 - A new package or folder is denied until its row in `boundaries.js` changes. Changing a row is an architecture decision: ask first.
+
+## Tests
+
+- Tests sit in a `__tests__/` folder beside the code they cover. Jest runs two projects: `node` for the plain TypeScript layers listed in `jest.config.js`, `jsdom` for everything that renders React.
+- A test drives a layer through its public contract: ECS code through prefabs, actions and the pipeline; controllers by rendering with a real world and real stores. No test imports a system.
+- No test downloads a model: `jest.config.js` replaces three.js's glTF loader with the fake in `src/shared/testing/`.
+- After writing a test, break the behaviour once and watch the test fail.
+
+## Pitfalls
+
+- **koota:** a system must pass `{ changeDetection: 'always' }` to `updateEach` for another system's `Changed` query to see its writes. Never put trackers inside `Or(...)`: ask one query per tracker. More in [koota-notes.md](.agents/references/koota-notes.md).
+- **three.js:** the renderer is `WebGPURenderer` from `three/webgpu`, which falls back to WebGL 2 by itself. Shaders are TSL from `three/tsl`. A material that takes nodes must be a node material.
+- **Next.js:** this version differs from older ones in APIs and conventions. Read the guide in `node_modules/next/dist/docs/` before writing Next-specific code. Every file in `controllers/dom/` starts with `'use client'`, because the root layout is a Server Component and imports their barrel.
+
+## References
+
+| Topic                                                                     | File                                                  |
+| ------------------------------------------------------------------------- | ----------------------------------------------------- |
+| What each layer holds and must not do, scenes, loading, the stores        | [architecture.md](.agents/references/architecture.md) |
+| Step-by-step: add a scene, an entity kind, a behaviour, a setting, a pass | [recipes.md](.agents/references/recipes.md)           |
+| Naming, files and folders, imports, constants                             | [conventions.md](.agents/references/conventions.md)   |
+| Render targets, instanced sets, fading, tweens, postprocessing            | [rendering.md](.agents/references/rendering.md)       |
+| Test surface, helpers, guardrails, the leak check                         | [testing.md](.agents/references/testing.md)           |
+| koota and tween.js behaviour found the hard way                           | [koota-notes.md](.agents/references/koota-notes.md)   |
+
+The koota and zustand skills in `.agents/skills/` describe the libraries themselves. Where a skill and this file disagree, this file wins.

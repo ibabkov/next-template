@@ -11,3 +11,4 @@ export * from './pointer';
 export * from './renderer';
 export * from './shadows';
 export * from './torus';
+export * from './vignette';

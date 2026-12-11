@@ -6,7 +6,13 @@ import { WorldProvider } from 'koota/react';
 import React, { lazy, Suspense, useEffect, useState } from 'react';
 
 import { MAX_PIXEL_RATIO } from '@/shared/constants';
-import { EnvironmentController, FrameloopController, InputController, SceneSwitchController } from '@/shared/controllers/canvas';
+import {
+	EffectsController,
+	EnvironmentController,
+	FrameloopController,
+	InputController,
+	SceneSwitchController,
+} from '@/shared/controllers/canvas';
 import { createAppWorld } from '@/shared/ecs/world';
 import { selectActiveScene, useAppStore } from '@/shared/stores';
 import type { Pipeline, SceneList, SceneRoutes } from '@/shared/types';
@@ -77,6 +83,7 @@ export const ApplicationController = (props: IApplicationControllerProps) => {
 							<FrameloopController pipeline={pipeline} />
 							<InputController />
 							<EnvironmentController />
+							<EffectsController />
 							<SceneSwitchController scenes={scenes} />
 						</Canvas>
 					)}
