@@ -1,8 +1,12 @@
+import { extend } from '@react-three/fiber';
 import React from 'react';
 import type { BufferGeometry, Mesh } from 'three';
 
 import { TORUS_NAME } from '@/scenes/torus/constants';
 import { TORUS_COLOR } from '@/shared/constants';
+import { FadingPhongMaterial } from '@/shared/materials';
+
+const FadingMaterial = extend(FadingPhongMaterial);
 
 export interface ITorusProps {
 	ref?: React.Ref<Mesh>;
@@ -15,7 +19,7 @@ export const Torus = (props: ITorusProps) => {
 
 	return (
 		<mesh ref={ref} name={TORUS_NAME} geometry={geometry} castShadow receiveShadow>
-			<meshPhongMaterial transparent color={TORUS_COLOR} />
+			<FadingMaterial color={TORUS_COLOR} />
 		</mesh>
 	);
 };

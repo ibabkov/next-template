@@ -7,6 +7,9 @@ import { WebGPURenderer } from 'three/webgpu';
 export const createRenderer = async (canvas: HTMLCanvasElement) => {
 	const renderer = new WebGPURenderer({ canvas, antialias: true });
 
+	// Lets a material say how strong a shadow it casts, which is how a fading object's shadow fades with it.
+	renderer.shadowMap.transmitted = true;
+
 	await renderer.init();
 
 	return renderer;

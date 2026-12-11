@@ -1,7 +1,11 @@
+import { extend } from '@react-three/fiber';
 import React from 'react';
 import type { BufferGeometry, Mesh, MeshStandardMaterial } from 'three';
 
 import { HELMET_NAME } from '@/scenes/helmet/constants';
+import { FadingStandardMaterial } from '@/shared/materials';
+
+const FadingMaterial = extend(FadingStandardMaterial);
 
 export interface IHelmetProps {
 	ref?: React.Ref<Mesh>;
@@ -16,8 +20,7 @@ export const Helmet = (props: IHelmetProps) => {
 
 	return (
 		<mesh ref={ref} name={HELMET_NAME} geometry={geometry} castShadow receiveShadow>
-			<meshStandardMaterial
-				transparent
+			<FadingMaterial
 				map={modelMaterial.map}
 				normalMap={modelMaterial.normalMap}
 				roughnessMap={modelMaterial.roughnessMap}
