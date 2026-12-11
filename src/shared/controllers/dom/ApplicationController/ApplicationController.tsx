@@ -21,11 +21,14 @@ import { StatusPage } from '@/shared/views/dom';
 import { LoadingController } from '../LoadingController';
 import { VisibilitySyncController } from '../VisibilitySyncController';
 
-/** The development panel is downloaded in development only: in a production build this import does not exist. */
-const DevHudController =
-	process.env.NODE_ENV === 'development'
-		? lazy(() => import('../DevHudController').then(module => ({ default: module.DevHudController })))
-		: null;
+/** The development tools are downloaded in development only: in a production build these imports do not exist. */
+const isDevelopment = process.env.NODE_ENV === 'development';
+const DevHudController = isDevelopment
+	? lazy(() => import('../DevHudController').then(module => ({ default: module.DevHudController })))
+	: null;
+const PerfController = isDevelopment
+	? lazy(() => import('@/shared/controllers/canvas/PerfController').then(module => ({ default: module.PerfController })))
+	: null;
 
 const getNoWorld = () => null;
 const assumeSupported = () => true;
@@ -80,6 +83,11 @@ export const ApplicationController = (props: IApplicationControllerProps) => {
 							<EnvironmentController />
 							<EffectsController />
 							<SceneSwitchController scenes={scenes} />
+							{PerfController && (
+								<Suspense fallback={null}>
+									<PerfController />
+								</Suspense>
+							)}
 						</Canvas>
 					)}
 				</WorldProvider>
