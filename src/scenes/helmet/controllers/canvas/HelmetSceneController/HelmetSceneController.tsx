@@ -7,10 +7,16 @@ import { HELMET_MODEL_URL } from '@/shared/constants';
 import { useScene } from '@/shared/hooks';
 
 import { HelmetController } from '../HelmetController';
+import { ToriController } from '../ToriController';
 
 /** The helmet scene: a helmet ringed by instanced tori. */
 export const HelmetSceneController = () => {
 	useScene(SCENE_NAME, spawnHelmetScene, { assets: [[GLTFLoader, HELMET_MODEL_URL]] });
 
-	return <HelmetController />;
+	return (
+		<>
+			<HelmetController />
+			<ToriController />
+		</>
+	);
 };

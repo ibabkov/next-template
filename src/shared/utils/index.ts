@@ -4,3 +4,4 @@ export * from './isBrowser';
 export * from './isDesktop';
 export * from './isRenderingSupported';
 export * from './memoizeByObject';
+export * from './pointOnRing';

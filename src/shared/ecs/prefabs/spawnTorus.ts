@@ -1,8 +1,9 @@
 import type { Scene } from '@/shared/types';
 
-import { FollowsPointer, IsTorus, Position, Rotation, Scale } from '../traits/state';
+import { IsTorus } from '../traits/state';
+import { type IObjectOptions, objectTraits } from './objectTraits';
 
-/** A torus at the origin that turns with the pointer. */
-export function spawnTorus(scene: Scene) {
-	return scene.spawn(IsTorus, Position, Rotation, Scale, FollowsPointer);
+/** A torus that turns with the pointer: at the origin and at full size unless the options say otherwise. */
+export function spawnTorus(scene: Scene, options?: IObjectOptions) {
+	return scene.spawn(IsTorus, ...objectTraits(options));
 }

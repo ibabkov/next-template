@@ -1,8 +1,9 @@
 import type { Scene } from '@/shared/types';
 
-import { FollowsPointer, IsHelmet, Position, Rotation, Scale } from '../traits/state';
+import { IsHelmet } from '../traits/state';
+import { type IObjectOptions, objectTraits } from './objectTraits';
 
-/** A helmet at the origin that turns with the pointer. */
-export function spawnHelmet(scene: Scene) {
-	return scene.spawn(IsHelmet, Position, Rotation, Scale, FollowsPointer);
+/** A helmet that turns with the pointer: at the origin and at full size unless the options say otherwise. */
+export function spawnHelmet(scene: Scene, options?: IObjectOptions) {
+	return scene.spawn(IsHelmet, ...objectTraits(options));
 }

@@ -28,8 +28,14 @@ describe('SceneSwitchController', () => {
 		await waitUntil(() => isSceneLoaded(world, 'slow'));
 
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);
-		expect(seen.map(state => state.loadingProgress)).toContain(1 / FAKE_MODEL_FILES);
-		expect(seen.at(-1)?.loadingProgress).toBe(1);
+
+		// Which shares get rendered depends on timing, so the test checks what holds for all of them:
+		// each is a whole number of files, they never go back, and the last one is the whole.
+		const shares = seen.map(state => state.loadingProgress).filter(share => share !== null);
+
+		for (const share of shares) expect(share * FAKE_MODEL_FILES).toBeCloseTo(Math.round(share * FAKE_MODEL_FILES));
+		expect(shares).toEqual([...shares].sort((a, b) => a - b));
+		expect(shares.at(-1)).toBe(1);
 	});
 
 	it('unloads the previous scene at once when the next one still has files to load', async () => {

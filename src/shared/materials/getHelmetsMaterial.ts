@@ -1,0 +1,14 @@
+import type { MeshStandardMaterial } from 'three';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
+
+import { memoizeByObject } from '@/shared/utils';
+
+/**
+ * The one material of the ring of helmets. It cannot exist before the model is loaded, so it is built from the model's
+ * material the first time it is asked for, and the same instance is returned from then on: it lives as long as the model.
+ */
+export const getHelmetsMaterial = memoizeByObject((modelMaterial: MeshStandardMaterial) => {
+	// A node material, so that nodes can be added to it. Every property is carried over, textures included,
+	// which is how three.js itself turns a classic material into a node material.
+	return Object.assign(new MeshStandardNodeMaterial(), modelMaterial);
+});

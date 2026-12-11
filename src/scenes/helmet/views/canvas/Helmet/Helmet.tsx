@@ -1,6 +1,8 @@
 import React from 'react';
 import type { BufferGeometry, Mesh, MeshStandardMaterial } from 'three';
 
+import { HELMET_NAME } from '@/scenes/helmet/constants';
+
 export interface IHelmetProps {
 	ref?: React.Ref<Mesh>;
 	geometry: BufferGeometry;
@@ -13,7 +15,7 @@ export const Helmet = (props: IHelmetProps) => {
 	const { ref, geometry, modelMaterial } = props;
 
 	return (
-		<mesh ref={ref} castShadow receiveShadow geometry={geometry}>
+		<mesh ref={ref} name={HELMET_NAME} geometry={geometry} castShadow receiveShadow>
 			<meshStandardMaterial
 				map={modelMaterial.map}
 				normalMap={modelMaterial.normalMap}

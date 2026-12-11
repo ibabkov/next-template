@@ -1,7 +1,7 @@
 import type { Entity, World } from 'koota';
-import type { Object3D } from 'three';
+import type { InstancedMesh, Object3D } from 'three';
 
-import { Object3DRef } from '../traits/refs';
+import { InstanceRef, Object3DRef } from '../traits/refs';
 
 export const refActions = (world: World) => ({
 	/** Links an entity to the scene object that draws it. Given null, it removes the link. */
@@ -11,5 +11,14 @@ export const refActions = (world: World) => ({
 		entity.remove(Object3DRef);
 
 		if (object) entity.add(Object3DRef(object));
+	},
+
+	/** Links an instanced set to the mesh that draws its items: one write for the whole set. Given null, it removes the link. */
+	bindInstances: (set: Entity, mesh: InstancedMesh | null) => {
+		if (!world.has(set)) return;
+
+		set.remove(InstanceRef);
+
+		if (mesh) set.add(InstanceRef(mesh));
 	},
 });
