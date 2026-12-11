@@ -5,5 +5,7 @@ export * from './environment';
 export * from './frame';
 export * from './ground';
 export * from './lights';
+export * from './pointer';
 export * from './renderer';
 export * from './shadows';
+export * from './torus';

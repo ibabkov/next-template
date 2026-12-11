@@ -1,5 +1,5 @@
 import { type ObjectMap, useLoader } from '@react-three/fiber';
-import type { BufferGeometry, Material, Mesh } from 'three';
+import type { BufferGeometry, Mesh, MeshStandardMaterial } from 'three';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { HELMET_MODEL_URL } from '@/shared/constants';
@@ -7,7 +7,7 @@ import { memoizeByObject } from '@/shared/utils';
 
 export interface IHelmetModel {
 	geometry: BufferGeometry;
-	material: Material;
+	material: MeshStandardMaterial;
 }
 
 /**
@@ -24,7 +24,7 @@ export function useHelmetModel(): IHelmetModel {
  * The file holds one mesh under a rotated node; the rotation is applied to a copy of the geometry, so the helmet can be instanced.
  */
 const readModel = memoizeByObject((gltf: GLTF & ObjectMap): IHelmetModel => {
-	const mesh = gltf.scene.getObjectByProperty('isMesh', true) as Mesh<BufferGeometry, Material>;
+	const mesh = gltf.scene.getObjectByProperty('isMesh', true) as Mesh<BufferGeometry, MeshStandardMaterial>;
 
 	gltf.scene.updateMatrixWorld(true);
 

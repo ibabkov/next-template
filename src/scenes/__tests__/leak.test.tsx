@@ -1,10 +1,7 @@
 import type { World } from 'koota';
-import React from 'react';
+import { createTestWorld, renderScene } from '@/shared/testing';
 
-import { isSceneLoaded } from '@/shared/ecs/utils';
-import { createTestWorld, renderInCanvas, waitUntil } from '@/shared/testing';
-
-import { scenes } from '..';
+import { pipeline, scenes } from '..';
 
 const FRAME = 1 / 60;
 
@@ -22,10 +19,8 @@ describe.each(Object.keys(scenes))('the %s scene', name => {
 
 /** Loads a scene, runs it for a few frames, unloads it, and counts what is left in the world and in the scene graph. */
 async function loadAndUnload(world: World, name: string) {
-	const SceneController = scenes[name];
-	const renderer = await renderInCanvas(world, <SceneController />);
+	const renderer = await renderScene(world, name, scenes[name], pipeline);
 
-	await waitUntil(() => isSceneLoaded(world, name));
 	await renderer.advanceFrames(3, FRAME);
 	await renderer.update(null);
 

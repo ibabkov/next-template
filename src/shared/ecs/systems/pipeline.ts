@@ -1,14 +1,17 @@
 import type { Pipeline, SceneStageSystems, SystemGroup } from '@/shared/types';
 
 import { FrameDelta } from '../traits/input';
+import { input } from './input';
+import { simulation } from './simulation';
+import { sync } from './sync';
 import { time } from './time';
 
 /** The five stages of a frame, in run order, with the systems of shared/. */
 const stages: SystemGroup[] = [
 	{ name: 'time', systems: time },
-	{ name: 'input', systems: [] },
-	{ name: 'simulation', systems: [] },
-	{ name: 'sync', systems: [] },
+	{ name: 'input', systems: input },
+	{ name: 'simulation', systems: simulation },
+	{ name: 'sync', systems: sync },
 	{ name: 'cleanup', systems: [] },
 ];
 
