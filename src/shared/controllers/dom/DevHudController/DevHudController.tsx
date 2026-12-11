@@ -1,10 +1,11 @@
 'use client';
 
 import { useTrait, useWorld } from 'koota/react';
-import { button, folder, useControls } from 'leva';
+import { button, folder, Leva, useControls } from 'leva';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import React, { useEffect } from 'react';
 
+import { DEV_PANEL_WIDTH } from '@/shared/constants';
 import { FadeThrottle } from '@/shared/ecs/traits/state';
 import { selectAreObjectsVisible, selectLeakWarnings, useAppStore, useSettingsStore } from '@/shared/stores';
 import type { SceneRoutes } from '@/shared/types';
@@ -12,6 +13,7 @@ import type { SceneRoutes } from '@/shared/types';
 const VISIBILITY = 'Objects visible';
 const LEAKS = 'Leaks';
 const NO_LEAKS = 'none';
+const THEME = { sizes: { rootWidth: DEV_PANEL_WIDTH } };
 
 export interface IDevHudControllerProps {
 	routes: SceneRoutes;
@@ -49,5 +51,5 @@ export const DevHudController = (props: IDevHudControllerProps) => {
 		setControls({ [LEAKS]: leakWarnings.join('\n') || NO_LEAKS });
 	}, [leakWarnings, setControls]);
 
-	return null;
+	return <Leva theme={THEME} />;
 };

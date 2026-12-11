@@ -2,6 +2,7 @@ export * from './app';
 export * from './assets';
 export * from './attributes';
 export * from './camera';
+export * from './devTools';
 export * from './environment';
 export * from './fade';
 export * from './frame';
