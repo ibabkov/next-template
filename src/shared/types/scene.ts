@@ -17,5 +17,5 @@ export type SceneSystem = System & { readonly isSceneSystem: true };
 /** The systems a scene adds to the pipeline, by stage. */
 export type SceneStageSystems = Partial<Record<StageName, SceneSystem[]>>;
 
-/** Every scene's controller by scene name. A controller is downloaded when its scene is first requested. */
-export type SceneList = Record<string, LazyExoticComponent<ComponentType>>;
+/** Every scene's controller by scene name. In the app a controller is lazy: it is downloaded when its scene is first requested. */
+export type SceneList = Record<string, ComponentType | LazyExoticComponent<ComponentType>>;

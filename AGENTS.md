@@ -21,6 +21,7 @@ npm run update         # npm-check-updates (targets latest, see .ncurc.json)
 ```
 
 - Tests sit in a `__tests__/` folder beside the code they cover. Jest runs two projects: `node` for the plain TypeScript layers listed in `jest.config.js`, `jsdom` for everything that renders React.
+- No test downloads a model: `jest.config.js` replaces three.js's glTF loader with the fake in `src/shared/testing/`.
 - There is no standalone typecheck script; type errors surface through `npm run build` (or `npx tsc --noEmit`).
 - CI (`.github/workflows/ci.yml`) runs `npm ci`, `lint`, `test`, `format:check`, `build` on Node 24 — run those four before considering a change done.
 - Node >= 24 and npm >= 10 are enforced (`engine-strict=true` in `.npmrc`).

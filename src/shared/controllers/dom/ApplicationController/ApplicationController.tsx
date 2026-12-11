@@ -13,6 +13,8 @@ import type { Pipeline, SceneList } from '@/shared/types';
 import { createRenderer, isRenderingSupported } from '@/shared/utils';
 import { StatusPage } from '@/shared/views/dom';
 
+import { LoadingController } from '../LoadingController';
+
 export interface IApplicationControllerProps {
 	scenes: SceneList;
 	pipeline: Pipeline;
@@ -47,6 +49,7 @@ export const ApplicationController = (props: IApplicationControllerProps) => {
 	return (
 		<>
 			{children}
+			<LoadingController />
 			{world && (
 				<WorldProvider world={world}>
 					{activeScene && (

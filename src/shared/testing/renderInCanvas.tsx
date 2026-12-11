@@ -5,13 +5,16 @@ import React, { Suspense } from 'react';
 
 import { AppStoreProvider } from '@/shared/stores';
 
-/** Renders canvas content in the test renderer, inside the providers the app gives it. */
+/** Renders canvas content in the test renderer, inside the providers the app gives it. `update` keeps those providers. */
 export async function renderInCanvas(world: World, children: React.ReactNode) {
-	return ReactThreeTestRenderer.create(
+	const withProviders = (content: React.ReactNode) => (
 		<AppStoreProvider>
 			<WorldProvider world={world}>
-				<Suspense fallback={null}>{children}</Suspense>
+				<Suspense fallback={null}>{content}</Suspense>
 			</WorldProvider>
-		</AppStoreProvider>,
+		</AppStoreProvider>
 	);
+	const renderer = await ReactThreeTestRenderer.create(withProviders(children));
+
+	return { ...renderer, update: (content: React.ReactNode) => renderer.update(withProviders(content)) };
 }

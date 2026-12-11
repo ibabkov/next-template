@@ -1,0 +1,13 @@
+.track {
+	width: 200px;
+	height: 4px;
+	border-radius: 2px;
+	background-color: color-mix(in srgb, var(--text-color) 30%, transparent);
+	overflow: hidden;
+}
+
+.bar {
+	height: 100%;
+	background-color: var(--title-color);
+	transition: width 0.2s linear;
+}

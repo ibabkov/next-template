@@ -3,9 +3,11 @@ import { useActions, useWorld } from 'koota/react';
 import { useEffect } from 'react';
 
 import { actions } from '@/shared/ecs/actions';
+import { useAppStore } from '@/shared/stores';
 import type { ScenePrefab } from '@/shared/types';
 
 import { reportLeaks } from './reportLeaks';
+import { type SceneAsset, useAssets } from './useAssets';
 
 /** Anything that holds GPU memory until it is disposed: a geometry, a material, a texture. */
 interface IDisposable {
@@ -13,17 +15,23 @@ interface IDisposable {
 }
 
 export interface IUseSceneOptions {
+	/** Every file the scene needs, whether its own or shared, as in `assets: [[GLTFLoader, HELMET_MODEL_URL]]`. */
+	assets?: SceneAsset[];
 	/** The instances that only this scene uses, by folder, as in `owns: [geometries, materials]`. They are disposed on unload. */
 	owns?: Record<string, IDisposable>[];
 }
 
 /**
- * Makes the calling controller a scene: the scene's entities are spawned when the controller mounts
- * and destroyed when it unmounts. Pass module-level values, so the scene is not reloaded on a re-render.
+ * Makes the calling controller a scene. Its files are loaded first; then its entities are spawned when the controller
+ * mounts and destroyed when it unmounts. Pass module-level values, so the scene is not reloaded on a re-render.
  */
 export function useScene(name: string, spawnContents: ScenePrefab, options: IUseSceneOptions = {}) {
-	const { owns = [] } = options;
+	const { assets = [], owns = [] } = options;
 	const world = useWorld();
+	const setLoadingProgress = useAppStore(state => state.setLoadingProgress);
+
+	useAssets(assets, progress => setLoadingProgress(name, progress));
+
 	const { loadScene, unloadScene } = useActions(actions);
 	const renderer = useThree(state => state.gl);
 	const sceneGraph = useThree(state => state.scene);

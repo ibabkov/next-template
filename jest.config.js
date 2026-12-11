@@ -13,6 +13,8 @@ const base = {
 		'^three$': '<rootDir>/node_modules/three/build/three.module.js',
 		'^koota$': '<rootDir>/node_modules/koota/dist/index.js',
 		'^koota/react$': '<rootDir>/node_modules/koota/dist/react.js',
+		// No test downloads a model: the glTF loader is replaced by a fake that delivers a box.
+		'^three/addons/loaders/GLTFLoader\\.js$': '<rootDir>/src/shared/testing/FakeGLTFLoader.ts',
 	},
 };
 

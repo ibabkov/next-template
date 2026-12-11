@@ -1,9 +1,8 @@
-import ReactThreeTestRenderer from '@react-three/test-renderer';
 import type { World } from 'koota';
 import React from 'react';
 
 import { isSceneLoaded } from '@/shared/ecs/utils';
-import { createTestWorld, renderInCanvas } from '@/shared/testing';
+import { createTestWorld, renderInCanvas, waitUntil } from '@/shared/testing';
 
 import { scenes } from '..';
 
@@ -26,12 +25,7 @@ async function loadAndUnload(world: World, name: string) {
 	const SceneController = scenes[name];
 	const renderer = await renderInCanvas(world, <SceneController />);
 
-	for (let attempt = 0; attempt < 50 && !isSceneLoaded(world, name); attempt++) {
-		await ReactThreeTestRenderer.act(async () => new Promise(resolve => setTimeout(resolve, 0)));
-	}
-
-	if (!isSceneLoaded(world, name)) throw new Error(`The ${name} scene did not load`);
-
+	await waitUntil(() => isSceneLoaded(world, name));
 	await renderer.advanceFrames(3, FRAME);
 	await renderer.update(null);
 
