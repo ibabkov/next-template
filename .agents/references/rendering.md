@@ -49,9 +49,10 @@ The controller finds the entity and gives the view a ref callback from `useObjec
 
 - Everything built on `objectTraits` has an `Opacity`: every helmet and torus, and any kind added the same way. `fadeOnVisibilityChange` tweens them all when `ObjectsVisibility` changes.
 - The fade has a leading-edge throttle, `FadeThrottle`: it starts at once and opens a window of `FADE_DURATION * FADE_THROTTLE_FACTOR` seconds. A request made inside the window is dropped. If nothing has to move, no window opens.
-- **A single mesh** fades through its own material, declared in its view with `transparent`. `syncOpacity` writes the opacity and hides the mesh at zero.
-- **A ring item** fades through a per-instance attribute. `syncInstanceOpacity` writes it, and `fadePerInstance(material)` adds the two TSL nodes that read it: `instancedOpacity` as the opacity, and `instancedVisibility` as the mask.
-- **Shadows:** a fading object keeps its whole shadow. A faded-out one casts none: the hidden mesh is skipped, and the mask node keeps a faded-out instance out of the shadow map.
+- **A single mesh** fades through its own material, declared in its view: `FadingPhongMaterial` or `FadingStandardMaterial`, made a JSX element with `extend`. `syncOpacity` writes the opacity and hides the mesh at zero.
+- **A ring item** fades through a per-instance attribute. `syncInstanceOpacity` writes it, and `fadePerInstance(material)` adds the TSL nodes that read it: `instancedOpacity` as the opacity, and `instancedVisibility` as the mask that leaves a faded-out item undrawn.
+- **Shadows:** the shadow of a fading object fades with it, with true transparency. Each fading material carries `fadingShadow(opacity)` as its `castShadowNode`: the shadow it casts is as strong as the material is opaque. `createRenderer` turns on `shadowMap.transmitted`, without which the renderer ignores such nodes.
+- **Shadow resolution:** the light's shadow camera covers only what casts a shadow, `SHADOW_CAMERA_EXTENT` around the origin. A wider scene needs a larger extent, or a larger `SHADOW_MAP_SIZE` to keep the shadows as fine.
 
 ## Tween sequences
 

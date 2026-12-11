@@ -32,7 +32,7 @@ Every module, `shared/` or a scene, has the same layers. A scene creates only th
 | `hooks/` | View logic shared by two or more controllers | Return markup |
 | `stores/` | zustand state that no system reads | Hold anything a system reads |
 | `materials/`, `shaders/`, `geometries/`, `textures/`, `postprocessingPasses/` | Plain three.js objects and TSL node functions | Import React or koota |
-| `constants/`, `types/`, `utils/` | Plain values, type declarations, pure functions | Import project state |
+| `constants/`, `types/`, `utils/` | Plain values, type declarations, pure functions. Two utils keep a cache of what they made or loaded: `memoizeByObject` and `loadAsset` | Import project state |
 | `testing/` | Test helpers and fakes | Be imported by anything but tests |
 
 Two controllers are exceptions to the `useFrame` ban: `FrameloopController` runs the pipeline, and `EffectsController` draws the postprocessing chain.
@@ -89,10 +89,10 @@ export function spawnHelmetScene(scene: Scene) {
 
 ## Loading
 
-- A scene lists its files in `assets`. Those not in the loader's cache start together, and each finished file is written to the app store as a share of the total.
-- The loader's cache is the only record of what is loaded. A scene whose files are cached opens with no loader.
+- A scene lists its files in `assets`. Those not asked for yet start together, and each finished file is written to the app store as a share of the total.
+- `loadAsset(Loader, url)` loads a file once and returns the same promise to every caller; a component reads it with React's `use`. Its cache is the one record of what is loaded, so a scene whose files are loaded opens with no loader. `clearAsset` forgets a file.
 - The app store holds the requested scene (`activeScene`) and the scene on screen (`readyScene`). `LoadingController` shows the `Loader` view while they differ: while the scene's code downloads, its files load, or the renderer starts.
-- A controller reads a loaded file through a hook, such as `useHelmetModel`, and passes what it holds to views as props.
+- A controller reads a loaded file through a hook, such as `useHelmetModel`, which reads the same promise, and passes what the file holds to views as props.
 
 ## Stores
 

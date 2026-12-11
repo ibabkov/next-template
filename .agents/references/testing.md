@@ -86,10 +86,11 @@ Lint enforces these in `eslint/tests.js`:
 
 - After writing a test, break the behaviour once and watch the test fail. A test that cannot fail checks nothing.
 - No test downloads a model: `jest.config.js` maps three.js's glTF loader to the fake in `shared/testing/`, which reports seven files and delivers a box.
+- The cache of loaded files outlives a test: a test that loads a file forgets it afterwards with `clearAsset`.
 - The test renderer has no graphics context, so GPU work is checked in the browser. `EnvironmentController` and `EffectsController` have no unit tests for that reason.
 
 ## The leak check
 
 `src/scenes/__tests__/leak.test.tsx` runs over the scene list: it loads and unloads every scene twice and compares what is left in the world and in the scene graph after each round. A new scene is covered without writing a test.
 
-In development the same comparison runs after every unload and also counts the renderer's geometries and textures. Growth is reported in the console and in the dev panel.
+In development the same comparison runs after every unload and also counts the renderer's geometries and textures. Growth is reported in the console and in the dev panel. A GPU count is reported only when it grows at two unloads in a row, because it also grows, once, when something shared is uploaded for the first time.

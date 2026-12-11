@@ -62,9 +62,15 @@ export function spawnCube(scene: Scene, options?: IObjectOptions) {
 `IObjectOptions` has four optional fields: `position`, as `[x, y, z]`; `scale`, one factor for all axes; and `instanceOf` with `index`, which make the entity an item of an instanced set.
 
 3. A name for the mesh in `constants/names.ts`, so that tests and debugging tools can find it.
-4. A view in `views/canvas/<Name>/`. It takes `ref` and any shared geometry or material as props, and declares what is its own. A material that should fade needs `transparent`:
+4. A view in `views/canvas/<Name>/`. It takes `ref` and any shared geometry or material as props, and declares what is its own. For a mesh that fades on its own, with its shadow, that is one of the fading materials:
 
 ```tsx
+import { extend } from '@react-three/fiber';
+
+import { FadingPhongMaterial } from '@/shared/materials';
+
+const FadingMaterial = extend(FadingPhongMaterial);
+
 export interface ICubeProps {
 	ref?: React.Ref<Mesh>;
 }
@@ -75,7 +81,7 @@ export const Cube = (props: ICubeProps) => {
 	return (
 		<mesh ref={ref} name={CUBE_NAME} castShadow receiveShadow>
 			<boxGeometry args={[CUBE_SIZE, CUBE_SIZE, CUBE_SIZE]} />
-			<meshPhongMaterial transparent color={CUBE_COLOR} />
+			<FadingMaterial color={CUBE_COLOR} />
 		</mesh>
 	);
 };
@@ -150,4 +156,4 @@ The torus scene's click is the example: `Clicked`, `spawnClicked`, `recordClick`
 
 1. Put the file under `public/scenes/<name>/`, or under `public/shared/` once a second scene needs it, and its URL in `constants/assets.ts`.
 2. List it in the `assets` of every scene that uses it, so it loads behind the loader screen.
-3. Read it in a hook, as `useHelmetModel` does, and pass what it holds to views as props.
+3. Read it in a hook with `use(loadAsset(Loader, url))`, as `useHelmetModel` does, and pass what it holds to views as props.

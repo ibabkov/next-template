@@ -150,6 +150,7 @@ The rules live in `eslint/`, one concern per file:
 | `callBans.js`   | What each layer may not call, such as `.spawn()` outside prefabs or `useFrame` in a controller |
 | `tests.js`      | Test guardrails: no mocks of project modules, no snapshots, no lookups by position             |
 
+- React's own rules are on as well: the recommended set of `eslint-plugin-react-hooks`.
 - A file outside every known layer is an error.
 - A new package or folder is denied until its row in `boundaries.js` changes. Changing a row is an architecture decision: ask first.
 
@@ -164,6 +165,7 @@ The rules live in `eslint/`, one concern per file:
 
 - **koota:** a system must pass `{ changeDetection: 'always' }` to `updateEach` for another system's `Changed` query to see its writes. Never put trackers inside `Or(...)`: ask one query per tracker. More in [koota-notes.md](.agents/references/koota-notes.md).
 - **three.js:** the renderer is `WebGPURenderer` from `three/webgpu`, which falls back to WebGL 2 by itself. Shaders are TSL from `three/tsl`. A material that takes nodes must be a node material.
+- **Loading:** a file is loaded with `loadAsset` and read with React's `use`. React Three Fiber's `useLoader` and drei's `useGLTF` and `useTexture` keep a cache of their own, so a file loaded through them is fetched a second time.
 - **Next.js:** this version differs from older ones in APIs and conventions. Read the matching guide under `node_modules/next/dist/docs/` before writing Next-specific code. Every file in `controllers/dom/` starts with `'use client'`, because the root layout is a Server Component and imports their barrel.
 
 ## References
