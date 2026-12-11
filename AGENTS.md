@@ -36,6 +36,7 @@ npm run update         # npm-check-updates (targets latest, see .ncurc.json)
 - There is no typecheck script: type errors surface through `npm run build` or `npx tsc --noEmit`.
 - Node >= 24 and npm >= 10 are enforced (`engine-strict=true` in `.npmrc`).
 - A husky `pre-push` hook runs `lint` and `test`. Nothing runs on commit.
+- Commit messages are semantic, as in Conventional Commits: a type such as `feat:`, `fix:`, `refactor:`, `docs:`, `test:` or `chore:`, then what the commit does.
 
 ## Glossary
 
