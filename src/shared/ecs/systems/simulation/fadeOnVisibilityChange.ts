@@ -1,11 +1,10 @@
 import type { World } from 'koota';
 
 import { FADE_DURATION, FADE_THROTTLE_FACTOR } from '@/shared/constants';
-
-import { spawnTween } from '../../prefabs';
-import { ObjectsVisibility } from '../../traits/input';
-import { FadeThrottle, Opacity, Time } from '../../traits/state';
-import { requestFrame } from '../../utils';
+import { spawnTween } from '@/shared/ecs/prefabs';
+import { ObjectsVisibility } from '@/shared/ecs/traits/input';
+import { FadeThrottle, Opacity, Time } from '@/shared/ecs/traits/state';
+import { requestFrame } from '@/shared/ecs/utils';
 
 /**
  * Fades every helmet and torus in or out when the visibility request changes. The fade starts at once and opens

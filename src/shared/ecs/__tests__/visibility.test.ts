@@ -1,10 +1,9 @@
 import { FADE_DURATION, FADE_THROTTLE_FACTOR } from '@/shared/constants';
+import { actions } from '@/shared/ecs/actions';
+import { spawnHelmet, spawnInstances, spawnTorus } from '@/shared/ecs/prefabs';
+import { FadeThrottle, IsHelmet, IsTorus, Opacity } from '@/shared/ecs/traits/state';
 import { advance, createTestWorld, FRAME } from '@/shared/testing';
 import type { Scene } from '@/shared/types';
-
-import { actions } from '../actions';
-import { spawnHelmet, spawnInstances, spawnTorus } from '../prefabs';
-import { FadeThrottle, IsHelmet, IsTorus, Opacity } from '../traits/state';
 
 const WINDOW = FADE_DURATION * FADE_THROTTLE_FACTOR;
 

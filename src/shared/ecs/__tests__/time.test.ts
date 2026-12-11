@@ -1,7 +1,6 @@
+import { runPipeline } from '@/shared/ecs/systems/pipeline';
+import { Time } from '@/shared/ecs/traits/state';
 import { createTestWorld } from '@/shared/testing';
-
-import { runPipeline } from '../systems/pipeline';
-import { Time } from '../traits/state';
 
 const FRAME = 1 / 60;
 

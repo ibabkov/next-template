@@ -1,8 +1,7 @@
 import type { ConfigurableTrait, Entity } from 'koota';
 
+import { FollowsPointer, InstanceOf, Opacity, Position, Rotation, Scale } from '@/shared/ecs/traits/state';
 import type { Vector3Tuple } from '@/shared/types';
-
-import { FollowsPointer, InstanceOf, Opacity, Position, Rotation, Scale } from '../traits/state';
 
 export interface IObjectOptions {
 	position?: Vector3Tuple;

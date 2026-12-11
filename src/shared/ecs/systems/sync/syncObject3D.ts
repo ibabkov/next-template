@@ -1,7 +1,7 @@
 import { createAdded, createChanged, type World } from 'koota';
 
-import { Object3DRef } from '../../traits/refs';
-import { Position, Rotation, Scale } from '../../traits/state';
+import { Object3DRef } from '@/shared/ecs/traits/refs';
+import { Position, Rotation, Scale } from '@/shared/ecs/traits/state';
 
 const Added = createAdded();
 const Changed = createChanged();

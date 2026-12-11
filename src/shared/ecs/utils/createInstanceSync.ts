@@ -1,9 +1,8 @@
 import { createAdded, createChanged, type Entity, type Trait } from 'koota';
 import type { InstancedMesh } from 'three';
 
+import { InstanceOf } from '@/shared/ecs/traits/state';
 import type { System } from '@/shared/types';
-
-import { InstanceOf } from '../traits/state';
 
 export interface IInstanceSync {
 	/** The trait that links a set to its mesh. The sync system passes it in, since only the sync stage may reach scene objects. */

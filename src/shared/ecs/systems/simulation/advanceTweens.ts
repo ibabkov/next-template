@@ -1,7 +1,7 @@
 import type { World } from 'koota';
 
-import { Time, TweenSequence } from '../../traits/state';
-import { destroyTween, requestFrame } from '../../utils';
+import { Time, TweenSequence } from '@/shared/ecs/traits/state';
+import { destroyTween, requestFrame } from '@/shared/ecs/utils';
 
 const MILLISECONDS = 1000;
 

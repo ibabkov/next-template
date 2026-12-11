@@ -1,8 +1,8 @@
 import { createAdded, createChanged, type World } from 'koota';
 import type { BufferGeometry, Material, Mesh } from 'three';
 
-import { Object3DRef } from '../../traits/refs';
-import { Opacity } from '../../traits/state';
+import { Object3DRef } from '@/shared/ecs/traits/refs';
+import { Opacity } from '@/shared/ecs/traits/state';
 
 const Added = createAdded();
 const Changed = createChanged();

@@ -1,18 +1,17 @@
 import { lazy } from 'react';
 
+import * as helmet from '@/scenes/helmet';
+import * as torus from '@/scenes/torus';
 import { createPipeline } from '@/shared/ecs/systems/pipeline';
 import type { SceneList, SceneRoutes } from '@/shared/types';
-
-import * as helmet from './helmet';
-import * as torus from './torus';
 
 /** Every scene of the app. A scene's controller, with its views, is downloaded when the scene is first requested. */
 export const scenes: SceneList = {
 	[helmet.SCENE_NAME]: lazy(() =>
-		import('./helmet/controllers/canvas/HelmetSceneController').then(module => ({ default: module.HelmetSceneController })),
+		import('@/scenes/helmet/controllers/canvas/HelmetSceneController').then(module => ({ default: module.HelmetSceneController })),
 	),
 	[torus.SCENE_NAME]: lazy(() =>
-		import('./torus/controllers/canvas/TorusSceneController').then(module => ({ default: module.TorusSceneController })),
+		import('@/scenes/torus/controllers/canvas/TorusSceneController').then(module => ({ default: module.TorusSceneController })),
 	),
 };
 

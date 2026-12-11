@@ -1,6 +1,7 @@
 import { createActions } from 'koota';
 
-import { requestFrameAfterEach } from '../utils';
+import { requestFrameAfterEach } from '@/shared/ecs/utils';
+
 import { inputActions } from './inputActions';
 import { refActions } from './refActions';
 import { sceneActions } from './sceneActions';

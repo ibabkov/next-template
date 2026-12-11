@@ -1,9 +1,8 @@
 import { INSTANCE_OPACITY_ATTRIBUTE } from '@/shared/constants';
+import { InstanceRef } from '@/shared/ecs/traits/refs';
+import { Opacity } from '@/shared/ecs/traits/state';
+import { createInstanceSync } from '@/shared/ecs/utils';
 import { instanceAttributeOf } from '@/shared/utils';
-
-import { InstanceRef } from '../../traits/refs';
-import { Opacity } from '../../traits/state';
-import { createInstanceSync } from '../../utils';
 
 /** Copies the opacity of each item of an instanced set to a per-instance attribute, which the set's material reads. */
 export const syncInstanceOpacity = createInstanceSync({

@@ -1,10 +1,9 @@
 import { trait, type World } from 'koota';
 
+import { actions } from '@/shared/ecs/actions';
+import { createPipeline } from '@/shared/ecs/systems/pipeline';
+import { sceneSystem } from '@/shared/ecs/systems/sceneSystem';
 import { createTestWorld } from '@/shared/testing';
-
-import { actions } from '../actions';
-import { createPipeline } from '../systems/pipeline';
-import { sceneSystem } from '../systems/sceneSystem';
 
 const FRAME = 1 / 60;
 const Ticks = trait({ count: 0 });

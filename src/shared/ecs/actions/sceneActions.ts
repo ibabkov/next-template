@@ -1,8 +1,7 @@
 import type { Entity, World } from 'koota';
 
+import { spawnScene } from '@/shared/ecs/prefabs';
 import type { ScenePrefab } from '@/shared/types';
-
-import { spawnScene } from '../prefabs';
 
 export const sceneActions = (world: World) => ({
 	/** Creates a scene and lets its prefab fill it. Returns the scene's entity, which unloadScene takes. */

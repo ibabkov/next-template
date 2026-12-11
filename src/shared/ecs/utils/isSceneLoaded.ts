@@ -1,6 +1,6 @@
 import type { World } from 'koota';
 
-import { Scene } from '../traits/state';
+import { Scene } from '@/shared/ecs/traits/state';
 
 /** Whether the scene with this name is in the world. */
 export function isSceneLoaded(world: World, name: string) {

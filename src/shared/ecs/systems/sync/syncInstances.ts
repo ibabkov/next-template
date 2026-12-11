@@ -1,8 +1,8 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 
-import { InstanceRef } from '../../traits/refs';
-import { Position, Rotation, Scale } from '../../traits/state';
-import { createInstanceSync } from '../../utils';
+import { InstanceRef } from '@/shared/ecs/traits/refs';
+import { Position, Rotation, Scale } from '@/shared/ecs/traits/state';
+import { createInstanceSync } from '@/shared/ecs/utils';
 
 // Reused by every call, so a frame allocates nothing.
 const matrix = new Matrix4();

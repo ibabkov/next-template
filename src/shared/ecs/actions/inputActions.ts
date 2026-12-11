@@ -1,6 +1,6 @@
 import type { World } from 'koota';
 
-import { ObjectsVisibility, PointerPixels, Viewport } from '../traits/input';
+import { ObjectsVisibility, PointerPixels, Viewport } from '@/shared/ecs/traits/input';
 
 export const inputActions = (world: World) => ({
 	/** Records where the pointer is on the canvas, in CSS pixels from its top-left corner. */

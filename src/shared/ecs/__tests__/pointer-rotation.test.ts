@@ -1,11 +1,10 @@
 import { MAX_ROTATION_X, MAX_ROTATION_Y } from '@/shared/constants';
+import { actions } from '@/shared/ecs/actions';
+import { spawnHelmet, spawnTorus } from '@/shared/ecs/prefabs';
+import { runPipeline } from '@/shared/ecs/systems/pipeline';
+import { FollowsPointer, Rotation } from '@/shared/ecs/traits/state';
 import { createTestWorld } from '@/shared/testing';
 import type { Scene } from '@/shared/types';
-
-import { actions } from '../actions';
-import { spawnHelmet, spawnTorus } from '../prefabs';
-import { runPipeline } from '../systems/pipeline';
-import { FollowsPointer, Rotation } from '../traits/state';
 
 const FRAME = 1 / 60;
 const WIDTH = 800;

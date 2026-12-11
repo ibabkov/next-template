@@ -1,11 +1,10 @@
 import { Easing } from '@tweenjs/tween.js';
 import type { Entity } from 'koota';
 
+import { actions } from '@/shared/ecs/actions';
+import { spawnHelmet, spawnTween } from '@/shared/ecs/prefabs';
+import { IsHelmet, Opacity, Position } from '@/shared/ecs/traits/state';
 import { advance, createTestWorld, FRAME } from '@/shared/testing';
-
-import { actions } from '../actions';
-import { spawnHelmet, spawnTween } from '../prefabs';
-import { IsHelmet, Opacity, Position } from '../traits/state';
 
 describe('tween sequences', () => {
 	it('moves a trait to its end value over the duration', () => {

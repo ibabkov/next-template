@@ -2,13 +2,12 @@ import type { Entity } from 'koota';
 import { BufferGeometry, Euler, InstancedMesh, Material, Matrix4, Quaternion, Vector3 } from 'three';
 
 import { MAX_ROTATION_Y } from '@/shared/constants';
+import { actions } from '@/shared/ecs/actions';
+import { spawnHelmet, spawnInstances, spawnTorus } from '@/shared/ecs/prefabs';
+import { runPipeline } from '@/shared/ecs/systems/pipeline';
+import { InstanceOf, IsTorus } from '@/shared/ecs/traits/state';
 import { createTestWorld } from '@/shared/testing';
 import type { Scene } from '@/shared/types';
-
-import { actions } from '../actions';
-import { spawnHelmet, spawnInstances, spawnTorus } from '../prefabs';
-import { runPipeline } from '../systems/pipeline';
-import { InstanceOf, IsTorus } from '../traits/state';
 
 const FRAME = 1 / 60;
 const WIDTH = 800;

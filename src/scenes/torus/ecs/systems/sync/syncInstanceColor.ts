@@ -1,10 +1,9 @@
 import { Color as ThreeColor } from 'three';
 
+import { torusSystem } from '@/scenes/torus/ecs/systems/torusSystem';
 import { Color } from '@/scenes/torus/ecs/traits/state';
 import { InstanceRef } from '@/shared/ecs/traits/refs';
 import { createInstanceSync } from '@/shared/ecs/utils';
-
-import { torusSystem } from '../torusSystem';
 
 const tint = new ThreeColor();
 

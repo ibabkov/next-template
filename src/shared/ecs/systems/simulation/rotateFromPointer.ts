@@ -1,8 +1,7 @@
 import { createAdded, type World } from 'koota';
 
 import { MAX_ROTATION_X, MAX_ROTATION_Y } from '@/shared/constants';
-
-import { FollowsPointer, Pointer, Rotation } from '../../traits/state';
+import { FollowsPointer, Pointer, Rotation } from '@/shared/ecs/traits/state';
 
 const Added = createAdded();
 

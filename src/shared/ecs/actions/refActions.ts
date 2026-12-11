@@ -1,7 +1,7 @@
 import type { Entity, World } from 'koota';
 import type { InstancedMesh, Object3D } from 'three';
 
-import { InstanceRef, Object3DRef } from '../traits/refs';
+import { InstanceRef, Object3DRef } from '@/shared/ecs/traits/refs';
 
 export const refActions = (world: World) => ({
 	/** Links an entity to the scene object that draws it. Given null, it removes the link. */

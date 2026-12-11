@@ -1,6 +1,7 @@
 import type { Entity, Trait, World } from 'koota';
 
-import { TweenOf, TweenSequence } from '../traits/state';
+import { TweenOf, TweenSequence } from '@/shared/ecs/traits/state';
+
 import { destroyTween } from './destroyTween';
 
 /** Ends every sequence on the target that animates one of the given traits, so that a new sequence can take them over. */

@@ -1,8 +1,8 @@
 import type { World } from 'koota';
 import { MathUtils } from 'three';
 
-import { PointerPixels, Viewport } from '../../traits/input';
-import { Pointer } from '../../traits/state';
+import { PointerPixels, Viewport } from '@/shared/ecs/traits/input';
+import { Pointer } from '@/shared/ecs/traits/state';
 
 /** Turns the pointer's pixels and the canvas's size into a position from -1 to 1, and notes whether it moved. */
 export function normalizePointer(world: World) {

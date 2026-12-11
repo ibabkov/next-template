@@ -2,15 +2,14 @@ import { Color as ThreeColor } from 'three';
 
 import { pipeline } from '@/scenes';
 import { PALETTE, RING_COUNT, SCENE_NAME } from '@/scenes/torus/constants';
+import { torusActions } from '@/scenes/torus/ecs/actions';
+import { spawnTorusScene } from '@/scenes/torus/ecs/prefabs';
+import { Color, PaletteIndex } from '@/scenes/torus/ecs/traits/state';
 import { actions } from '@/shared/ecs/actions';
 import { spawnHelmet, spawnInstances } from '@/shared/ecs/prefabs';
 import { IsHelmet } from '@/shared/ecs/traits/state';
 import { advance, createTestWorld, FRAME } from '@/shared/testing';
 import type { Scene } from '@/shared/types';
-
-import { torusActions } from '../actions';
-import { spawnTorusScene } from '../prefabs';
-import { Color, PaletteIndex } from '../traits/state';
 
 describe('clicking a ring helmet in the torus scene', () => {
 	it('steps the clicked helmet to the next tint, and no other helmet', () => {

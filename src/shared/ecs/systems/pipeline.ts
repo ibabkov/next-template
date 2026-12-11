@@ -1,11 +1,10 @@
+import { cleanup } from '@/shared/ecs/systems/cleanup';
+import { input } from '@/shared/ecs/systems/input';
+import { simulation } from '@/shared/ecs/systems/simulation';
+import { sync } from '@/shared/ecs/systems/sync';
+import { time } from '@/shared/ecs/systems/time';
+import { FrameDelta } from '@/shared/ecs/traits/input';
 import type { Pipeline, SceneStageSystems, SystemGroup } from '@/shared/types';
-
-import { FrameDelta } from '../traits/input';
-import { cleanup } from './cleanup';
-import { input } from './input';
-import { simulation } from './simulation';
-import { sync } from './sync';
-import { time } from './time';
 
 /** The five stages of a frame, in run order, with the systems of shared/. */
 const stages: SystemGroup[] = [

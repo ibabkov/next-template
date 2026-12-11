@@ -1,3 +1,5 @@
+import React from 'react';
+
 import { SCENE_NAME } from '@/scenes/helmet/constants';
 import { SceneRequestController } from '@/shared/controllers/dom';
 

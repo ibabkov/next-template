@@ -123,7 +123,7 @@ const ROWS = [
 		imports: ['controllers/dom', 'views/dom', 'styles'],
 		packages: ['next', 'react'],
 		why: 'routes only mount shared page-side controllers and views.',
-		fix: 'put the logic in a controller and render that controller from the route.',
+		fix: "put the logic in a controller and render that controller from the route; take a scene's name from its constants/.",
 	},
 	{
 		layers: ['scene'],

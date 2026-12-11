@@ -1,6 +1,5 @@
+import { isSceneLoaded } from '@/shared/ecs/utils';
 import type { SceneSystem, System } from '@/shared/types';
-
-import { isSceneLoaded } from '../utils';
 
 /**
  * Makes the wrapper for one scene's systems. A wrapped system runs only while that scene is loaded:

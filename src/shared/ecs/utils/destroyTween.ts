@@ -1,6 +1,6 @@
 import type { Entity } from 'koota';
 
-import { TweenSequence } from '../traits/state';
+import { TweenSequence } from '@/shared/ecs/traits/state';
 
 /**
  * Ends a tween sequence: its tweens are stopped and its group emptied before its entity is destroyed,

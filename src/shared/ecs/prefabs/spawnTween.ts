@@ -1,10 +1,9 @@
 import { Group, Tween } from '@tweenjs/tween.js';
 import type { Entity, Trait, World } from 'koota';
 
+import { Time, TweenOf, TweenSequence } from '@/shared/ecs/traits/state';
+import { cancelTweens } from '@/shared/ecs/utils';
 import type { ITweenStep } from '@/shared/types';
-
-import { Time, TweenOf, TweenSequence } from '../traits/state';
-import { cancelTweens } from '../utils';
 
 const MILLISECONDS = 1000;
 

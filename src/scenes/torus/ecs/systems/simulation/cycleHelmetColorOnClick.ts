@@ -1,11 +1,10 @@
 import { Color as ThreeColor } from 'three';
 
 import { PALETTE } from '@/scenes/torus/constants';
+import { torusSystem } from '@/scenes/torus/ecs/systems/torusSystem';
 import { Clicked } from '@/scenes/torus/ecs/traits/events';
 import { Color, PaletteIndex } from '@/scenes/torus/ecs/traits/state';
 import { InstanceOf } from '@/shared/ecs/traits/state';
-
-import { torusSystem } from '../torusSystem';
 
 const tint = new ThreeColor();
 
