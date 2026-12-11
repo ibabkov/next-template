@@ -1,24 +1,27 @@
-import { useLoader } from '@react-three/fiber';
+import { use } from 'react';
 import { LoadingManager } from 'three';
 
+import { isAssetRequested, loadAsset, type LoaderClass } from '@/shared/utils';
+
 /** A file to load, and the three.js loader class that reads it. */
-export type SceneAsset = [loader: Parameters<typeof useLoader>[0], url: string];
+export type SceneAsset = [loader: LoaderClass, url: string];
 
 /**
- * Suspends until every listed file is loaded. The files that are not cached yet start loading together,
- * and each file that finishes is reported as a share of the total. A cached list loads nothing and reports nothing.
+ * Suspends until every listed file is loaded. The files that have not been asked for yet start loading together,
+ * and each one that finishes is reported as a share of the total. A list that is loaded already reports nothing.
  */
 export function useAssets(assets: SceneAsset[], onProgress: (progress: number) => void) {
+	// Everything is started first, so that the files load side by side; then each is waited for.
+	for (const file of startLoading(assets, onProgress)) use(file);
+}
+
+function startLoading(assets: SceneAsset[], onProgress: (progress: number) => void) {
+	// Made only when a file really has to load: the loaders of this list then count their files through it.
 	let manager: LoadingManager | undefined;
 
-	// Called only for a file that really has to load: its loader then counts files through one manager for the list.
-	const countFiles = (loader: { manager: LoadingManager }) => {
-		manager ??= new LoadingManager(undefined, (_url, loaded, total) => onProgress(loaded / total));
-		loader.manager = manager;
-	};
+	return assets.map(([loader, url]) => {
+		if (!isAssetRequested(loader, url)) manager ??= new LoadingManager(undefined, (_url, loaded, total) => onProgress(loaded / total));
 
-	// Start everything first, so that the files load in parallel; then wait for each.
-	for (const [loader, url] of assets) useLoader.preload(loader, url, countFiles);
-	// `useLoader` keeps no React state: like React's `use`, it only suspends, so it is safe in a loop.
-	for (const [loader, url] of assets) useLoader(loader, url, countFiles);
+		return loadAsset(loader, url, manager);
+	});
 }

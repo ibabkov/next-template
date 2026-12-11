@@ -1,4 +1,3 @@
-import { useLoader } from '@react-three/fiber';
 import React from 'react';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -7,6 +6,7 @@ import { isSceneLoaded } from '@/shared/ecs/utils';
 import { useScene } from '@/shared/hooks';
 import { selectIsSceneLoading, selectLoadingProgress, useAppStore } from '@/shared/stores';
 import { createTestWorld, FAKE_MODEL_FILES, holdFakeModels, renderInCanvas, waitUntil } from '@/shared/testing';
+import { clearAsset } from '@/shared/utils';
 
 import { SceneSwitchController } from '..';
 
@@ -14,7 +14,7 @@ const MODEL_URL = '/model.gltf';
 const scenes = { instant: InstantSceneController, slow: SlowSceneController };
 
 describe('SceneSwitchController', () => {
-	afterEach(() => useLoader.clear(GLTFLoader, MODEL_URL));
+	afterEach(() => clearAsset(GLTFLoader, MODEL_URL));
 
 	it('shows the loader, with the loaded share, until the files of the scene are loaded', async () => {
 		const world = createTestWorld();
@@ -99,7 +99,7 @@ describe('SceneSwitchController', () => {
 
 		await waitUntil(() => isSceneLoaded(world, 'slow'));
 		await renderer.update(withScene('instant', <StoreProbe />));
-		useLoader.clear(GLTFLoader, MODEL_URL);
+		clearAsset(GLTFLoader, MODEL_URL);
 		const letModelsLoad = holdFakeModels();
 
 		await renderer.update(withScene('slow', <StoreProbe />));

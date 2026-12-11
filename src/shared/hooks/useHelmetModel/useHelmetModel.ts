@@ -1,9 +1,9 @@
-import { type ObjectMap, useLoader } from '@react-three/fiber';
+import { use } from 'react';
 import type { BufferGeometry, Mesh, MeshStandardMaterial } from 'three';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { HELMET_MODEL_URL } from '@/shared/constants';
-import { memoizeByObject } from '@/shared/utils';
+import { loadAsset, memoizeByObject } from '@/shared/utils';
 
 export interface IHelmetModel {
 	geometry: BufferGeometry;
@@ -16,14 +16,14 @@ export interface IHelmetModel {
  * The model is shared: it stays loaded for the app's lifetime, and nothing disposes what this returns.
  */
 export function useHelmetModel(): IHelmetModel {
-	return readModel(useLoader(GLTFLoader, HELMET_MODEL_URL));
+	return readModel(use(loadAsset(GLTFLoader, HELMET_MODEL_URL)));
 }
 
 /**
  * Read once per loaded file, so every caller gets the same geometry and material and they reach the GPU once.
  * The file holds one mesh under a rotated node; the rotation is applied to a copy of the geometry, so the helmet can be instanced.
  */
-const readModel = memoizeByObject((gltf: GLTF & ObjectMap): IHelmetModel => {
+const readModel = memoizeByObject((gltf: GLTF): IHelmetModel => {
 	const mesh = gltf.scene.getObjectByProperty('isMesh', true) as Mesh<BufferGeometry, MeshStandardMaterial>;
 
 	gltf.scene.updateMatrixWorld(true);

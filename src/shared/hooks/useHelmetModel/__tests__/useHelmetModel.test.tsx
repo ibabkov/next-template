@@ -1,15 +1,15 @@
-import { useLoader } from '@react-three/fiber';
 import React from 'react';
 import { Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { HELMET_MODEL_URL } from '@/shared/constants';
 import { createTestWorld, renderInCanvas, waitUntil } from '@/shared/testing';
+import { clearAsset } from '@/shared/utils';
 
 import { type IHelmetModel, useHelmetModel } from '..';
 
 describe('useHelmetModel', () => {
-	afterEach(() => useLoader.clear(GLTFLoader, HELMET_MODEL_URL));
+	afterEach(() => clearAsset(GLTFLoader, HELMET_MODEL_URL));
 
 	it("applies the rotation of the model's node to the geometry", async () => {
 		const [model] = await readModels(1);
