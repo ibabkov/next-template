@@ -10,6 +10,7 @@ What each layer holds, how a scene lives, and where state goes. `AGENTS.md` has 
 - [Loading](#loading)
 - [Stores](#stores)
 - [The frame loop](#the-frame-loop)
+- [Development tools](#development-tools)
 
 ## Layers
 
@@ -23,6 +24,7 @@ Every module, `shared/` or a scene, has the same layers. A scene creates only th
 | `ecs/traits/state/` | Everything the simulation owns: transforms, `Opacity`, `Time`, tags, relations | Be written by actions, controllers or views |
 | `ecs/prefabs/` | What each entity kind is made of. The only place that calls `spawn` | Hold behaviour |
 | `ecs/actions/` | Record input, events and refs; create entities through prefabs | Import systems or `state/` traits |
+| `ecs/queries/` | Named koota queries that systems and controllers share. The demo has none yet | Hold logic |
 | `ecs/systems/<stage>/` | Behaviour, one system per file, listed in order in the stage's `index.ts` | Import React; be imported by anything but the pipeline |
 | `ecs/utils/` | Helpers that need traits and are not a trait, system, prefab or action | Be imported from outside `ecs/` |
 | `controllers/canvas/`, `controllers/dom/` | View logic: reading state, handlers, local UI state | Write traits; use `useFrame`; return markup of their own |
@@ -67,17 +69,23 @@ export function spawnHelmetScene(scene: Scene) {
 
 	const ring = spawnInstances(scene, IsTorus);
 
-	for (let index = 0; index < RING_COUNT; index++) spawnTorus(scene, { instanceOf: ring, index });
+	for (let index = 0; index < RING_COUNT; index++) {
+		// Half a step round the ring, so that no item stands straight in front of the centre object.
+		const position = pointOnRing(index + 0.5, RING_COUNT, RING_RADIUS);
+
+		spawnTorus(scene, { instanceOf: ring, index, position, scale: RING_ITEM_SCALE });
+	}
 }
 ```
 
 - **Load and unload:** `useScene` loads the scene's files, then calls `loadScene`, which spawns the scene entity and runs the scene prefab. On unmount it calls `unloadScene`, which destroys the scene entity and everything spawned through it.
 - **Scoped spawn:** a prefab spawns through the `scene` it receives, which adds the `InScene` relation. There is no other way to spawn inside a scene, so nothing is left behind.
-- **Options of `useScene`:** `assets` lists every file the scene needs, as `[Loader, url]` pairs. `owns` lists the folders of exported instances that only this scene uses, as in `owns: [geometries, materials]`; they are disposed on unload.
+- **Options of `useScene`:** both are optional. `assets` lists every file the scene needs, as `[Loader, url]` pairs; a scene with no files leaves it out. `owns` lists the folders of exported instances that only this scene uses, as in `owns: [geometries, materials]`; they are disposed on unload.
 - **Scene systems:** wrapped with `sceneSystem(SCENE_NAME)` and exported by stage from the scene's `index.ts`. They are in the pipeline from the start and run only while the scene is loaded.
 - **Requesting a scene:** a page renders `SceneRequestController` with the scene's name. It sets `activeScene` in the app store while mounted and clears it on unmount.
 - **Switching:** `SceneSwitchController` mounts the controller of the requested scene. The previous scene unmounts at once, while the next one loads. The canvas, the camera, the lights, the ground and everything shared stay.
 - **The canvas** sits in the root layout and is mounted only while a scene is requested. A status page requests none, so it mounts no canvas and loads nothing.
+- **The world** exists in the browser only, for as long as the app is mounted. `ApplicationController` subscribes to `createAppWorldLifetime()` with `useSyncExternalStore`: subscribing creates the world, and unsubscribing destroys it.
 
 ## Loading
 
@@ -100,3 +108,14 @@ One folder per store: the store with its actions, `selectors.ts`, and a provider
 - `FrameloopController` asks React Three Fiber for a frame when `FrameRequest` changes, and runs the pipeline once per frame with the frame's delta, clamped to `MAX_DELTA`.
 - React Three Fiber draws the frame. When `EffectsController` is mounted it draws instead, through the postprocessing chain.
 - A hidden tab gets no frames, so the pipeline stops. Tweens and the fade throttle count pipeline time, so they go on from where they were.
+
+## Development tools
+
+Two controllers are loaded in development only, each through a dynamic import in `ApplicationController`, so a production build holds neither them nor their packages.
+
+| Controller | Shows |
+| --- | --- |
+| `DevHudController`, on the page side | A leva panel: the visibility checkbox, a button for each scene, and what scenes left behind when they unloaded |
+| `PerfController`, inside the canvas | A stats-gl overlay: frames per second, and the CPU and GPU time of a frame. It counts drawn frames and asks for none |
+
+Both stores are wrapped in zustand's `devtools`, enabled in development, so the Redux DevTools browser extension shows the `app` and `settings` stores with a name for every action.

@@ -47,7 +47,7 @@ The controller finds the entity and gives the view a ref callback from `useObjec
 
 ## Fading
 
-- Every helmet and torus has an `Opacity`. `fadeOnVisibilityChange` tweens them all when `ObjectsVisibility` changes.
+- Everything built on `objectTraits` has an `Opacity`: every helmet and torus, and any kind added the same way. `fadeOnVisibilityChange` tweens them all when `ObjectsVisibility` changes.
 - The fade has a leading-edge throttle, `FadeThrottle`: it starts at once and opens a window of `FADE_DURATION * FADE_THROTTLE_FACTOR` seconds. A request made inside the window is dropped. If nothing has to move, no window opens.
 - **A single mesh** fades through its own material, declared in its view with `transparent`. `syncOpacity` writes the opacity and hides the mesh at zero.
 - **A ring item** fades through a per-instance attribute. `syncInstanceOpacity` writes it, and `fadePerInstance(material)` adds the two TSL nodes that read it: `instancedOpacity` as the opacity, and `instancedVisibility` as the mask.
@@ -82,3 +82,5 @@ spawnTween(world, torus, [
 ## The shared environment
 
 `EnvironmentController` mounts the camera, the lights, the ground and the room environment once, outside the scenes, so a scene switch recreates none of them. Their values are in `constants/camera.ts`, `lights.ts`, `shadows.ts`, `ground.ts` and `environment.ts`.
+
+The room environment is a reflection map that PBR materials, such as the helmet's, reflect. `getRoomEnvironment(renderer)` builds it once per renderer, and the `EnvironmentMap` view attaches it to the scene.

@@ -16,19 +16,48 @@ A test reaches a layer through its public contract, so it breaks when behaviour 
 
 Assert on `state/` traits or on the rendered scene, which are results. Avoid asserting on `input/` and `events/` traits: they are steps on the way.
 
+An ECS test, in `shared/ecs/__tests__/`:
+
 ```ts
-// shared/ecs/__tests__/visibility.test.ts
-it('fades every helmet and torus over the fade duration, however it is drawn', () => {
+it('drops a request that arrives while the throttle window is open', () => {
 	const world = createTestWorld();
 	const { loadScene, setObjectsVisibility } = actions(world);
 
 	loadScene('test', spawnOneOfEach);
 	setObjectsVisibility(false);
-	advance(world, FADE_DURATION + FRAME);
+	advance(world, FADE_DURATION + 2 * FRAME);
+	// The fade is over, but its window stays open for as long again.
+	setObjectsVisibility(true);
+	advance(world, 2 * WINDOW);
 
 	expect(opacitiesOf(world)).toEqual([0, 0, 0, 0]);
 });
 ```
+
+A scene controller test, beside the controller:
+
+```tsx
+it('draws the torus turned with the pointer', async () => {
+	const world = createTestWorld();
+	const { setViewport, setPointer } = actions(world);
+	const renderer = await renderScene(world, SCENE_NAME, TorusSceneController, pipeline);
+
+	await waitUntil(() => renderer.scene.findAllByProps({ name: TORUS_NAME }).length === 1);
+	// A first frame is drawn before the pointer moves, so the turn below is not the mesh's first write.
+	await renderer.advanceFrames(1, FRAME);
+	setViewport(800, 600);
+	setPointer(800, 0);
+	await renderer.advanceFrames(1, FRAME);
+
+	const { rotation } = renderer.scene.findByProps({ name: TORUS_NAME }).instance;
+
+	expect(rotation.y).toBeCloseTo(MAX_ROTATION_Y);
+});
+```
+
+- `renderScene` and `renderInCanvas` return the test renderer, as one object, with `canvas` added to it: `renderer.scene`, `renderer.advanceFrames(count, FRAME)`, `renderer.update(content)`, `renderer.fireEvent(element, 'click', data)`.
+- In a canvas test a frame is `await renderer.advanceFrames(1, FRAME)`: it runs the frame callbacks, and so the pipeline. In an ECS test it is `advance(world, seconds)`.
+- The pointer is moved with the actions `setViewport(width, height)` and `setPointer(x, y)`, in pixels. `movePointer` fires a DOM event instead, which only `InputController` hears, so it is for tests that mount that controller.
 
 ## Helpers in `shared/testing/`
 
@@ -36,10 +65,10 @@ it('fades every helmet and torus over the fade duration, however it is drawn', (
 | --- | --- |
 | `createTestWorld()` | An app world, destroyed when the test ends. koota allows 16 worlds at a time |
 | `advance(world, seconds, pipeline?)`, `FRAME` | Run the pipeline frame by frame. Pass the app's `pipeline` from `@/scenes` to include scene systems |
-| `renderInCanvas(world, content)` | Render canvas content in the test renderer, inside the app's providers. Returns the renderer and its `canvas` |
+| `renderInCanvas(world, content)` | Render canvas content in the test renderer, inside the app's providers. Returns the test renderer with `canvas` added |
 | `renderScene(world, name, SceneController, pipeline)` | Render a scene with the pipeline running, and wait until it is loaded |
 | `renderInPage(world, content)` | Render page-side content with the testing library, inside the app's providers |
-| `movePointer(canvas, x, y)` | Fire a pointer move at the canvas |
+| `await movePointer(canvas, x, y)` | Fire a pointer move at the canvas, for a test that mounts `InputController` |
 | `waitUntil(condition)` | Let React and timers run until the condition holds |
 | `holdFakeModels()` | Keep the fake model from loading until the returned function is called |
 | `afterTest(task)` | Undo something when the test ends, last registered first |

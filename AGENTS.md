@@ -12,7 +12,7 @@ Guidance for AI coding agents working in this repository. It is also the short v
 
 ## What this is
 
-A starter template for 3D web apps: Next.js (App Router), React, TypeScript, three.js through React Three Fiber, koota for all simulation state and logic, zustand for app and UI state. It ships a demo of two scenes that shows every pattern once.
+A starter template for 3D web apps: Next.js (App Router), React, TypeScript, three.js through React Three Fiber, koota for all simulation state and logic, zustand for app and UI state. It ships demo scenes that show every pattern once.
 
 - It is a template for a big product, not a finished app. Keep the layers even when a feature is small, and keep each piece simple and free of repetition.
 - Placeholders (`APP_TITLE`, `APP_DESCRIPTION`, `DISPLAY_APP_TITLE` in `src/shared/constants/app.ts` and `README.md`, the `name` in `package.json`) and `TODO` comments are for whoever instantiates the template. Leave them when working on the template itself.
@@ -129,7 +129,7 @@ src/
 │   ├── views/                # canvas/ and dom/
 │   ├── hooks/                # view logic shared by controllers
 │   ├── stores/               # one folder per zustand store
-│   ├── materials/ shaders/ geometries/ postprocessingPasses/   # plain three.js and TSL
+│   ├── materials/ shaders/ geometries/ textures/ postprocessingPasses/   # plain three.js and TSL
 │   ├── constants/ types/ utils/                                # importable from every layer
 │   └── testing/              # test helpers and fakes, imported only by tests
 └── styles/
@@ -138,7 +138,7 @@ public/
 └── scenes/<name>/            # files one scene uses
 ```
 
-In koota's own terms: `ecs/` is the core, controllers and views are the features, a list controller is a Renderer, and a controller with its view is a View.
+In koota's own terms: `ecs/` is the core, controllers and views are the features, a controller that lists the entities of a kind is a Renderer, and a controller with its view is a View.
 
 ## Lint rules
 
@@ -164,7 +164,7 @@ The rules live in `eslint/`, one concern per file:
 
 - **koota:** a system must pass `{ changeDetection: 'always' }` to `updateEach` for another system's `Changed` query to see its writes. Never put trackers inside `Or(...)`: ask one query per tracker. More in [koota-notes.md](.agents/references/koota-notes.md).
 - **three.js:** the renderer is `WebGPURenderer` from `three/webgpu`, which falls back to WebGL 2 by itself. Shaders are TSL from `three/tsl`. A material that takes nodes must be a node material.
-- **Next.js:** this version differs from older ones in APIs and conventions. Read the guide in `node_modules/next/dist/docs/` before writing Next-specific code. Every file in `controllers/dom/` starts with `'use client'`, because the root layout is a Server Component and imports their barrel.
+- **Next.js:** this version differs from older ones in APIs and conventions. Read the matching guide under `node_modules/next/dist/docs/` before writing Next-specific code. Every file in `controllers/dom/` starts with `'use client'`, because the root layout is a Server Component and imports their barrel.
 
 ## References
 

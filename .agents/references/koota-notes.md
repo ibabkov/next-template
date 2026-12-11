@@ -36,7 +36,7 @@ An entity that changed in two traits is written twice, which is harmless.
 ## Entities and worlds
 
 - koota allows 16 worlds at a time. The app destroys its world on unmount, and tests create theirs with `createTestWorld()`, which destroys it after the test.
-- An action called on a destroyed world throws. `ApplicationController` destroys the world one microtask after its controllers have cleaned up.
+- An action called on a destroyed world throws. `createAppWorldLifetime` therefore destroys the world one microtask after the app lets go of it, when the controllers have cleaned up.
 - koota keeps the value of an object-holding trait in a freed slot until another entity takes the slot. Clear such a value before destroying its entity, as `destroyTween` does with its tween group.
 - A relation can hold data: `InstanceOf(set, { index })`, read with `item.get(InstanceOf(set))`. `item.targetFor(InstanceOf)` gives the set.
 - A relation with `autoDestroy: 'orphan'` destroys the source when its target is destroyed. `InScene` and `TweenOf` use it.

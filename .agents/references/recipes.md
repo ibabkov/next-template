@@ -37,28 +37,58 @@ Where new code goes, and the steps for the common additions. Paths are relative 
 The demo's scenes are the model: `src/scenes/helmet/` and `src/scenes/torus/`.
 
 1. `constants/scene.ts`: export `SCENE_NAME` and `SCENE_ROUTE`. Re-export them from `constants/index.ts`.
-2. `ecs/prefabs/spawn<Name>Scene.ts`: a function that takes `scene: Scene` and spawns the scene's entities through it, with shared or scene prefabs.
-3. `controllers/canvas/<Name>SceneController/`: call `useScene(SCENE_NAME, spawn<Name>Scene, { assets })` and return the scene's controllers.
-4. `index.ts`: export `SCENE_NAME`, `SCENE_ROUTE` and `systems`, the scene's stage lists, or `{}` when it has none.
-5. `src/scenes/index.ts`: add the scene to `scenes`, with a lazy import of its scene controller, to `routes`, and to `createPipeline([...])`.
-6. `src/app/<route>/page.tsx`: render `<SceneRequestController scene={SCENE_NAME} />`.
-7. Test it: the leak test in `src/scenes/__tests__/` covers the new scene by itself. Add a test beside the scene controller for what the scene shows.
+2. `ecs/prefabs/spawn<Name>Scene.ts`: a function that takes `scene: Scene`, from `@/shared/types`, and spawns the scene's entities through it, with shared or scene prefabs.
+3. `controllers/canvas/<Name>SceneController/`: call `useScene(SCENE_NAME, spawn<Name>Scene)` and return the scene's controllers. A scene that needs files passes them as a third argument, `{ assets: [[GLTFLoader, HELMET_MODEL_URL]] }`.
+4. `index.ts`: export `SCENE_NAME`, `SCENE_ROUTE` and `systems`, typed `SceneStageSystems` from `@/shared/types`: the scene's stage lists, or `{}` when it has none.
+5. `src/scenes/index.ts`: add the scene to `scenes`, with a lazy import of its scene controller, to `routes`, and to `createPipeline([...])`. In that list, the order of the scenes is the order their systems run in within a stage.
+6. `src/app/<route>/page.tsx`: render `<SceneRequestController scene={SCENE_NAME} />`, with `SCENE_NAME` imported from `@/scenes/<name>/constants`. A route may import a scene's constants and nothing else of it.
+7. Test it: the leak test in `src/scenes/__tests__/` covers the new scene by itself. Add a test beside the scene controller for what the scene shows; [testing.md](testing.md) has an example.
+8. If the scene ships with the template, add it to the demo table in `README.md`.
 
 ## Add an entity kind
 
 1. A tag in `ecs/traits/state/`, such as `IsCube`, exported from the folder's `index.ts`.
-2. A prefab in `ecs/prefabs/`. For something drawn, build on `objectTraits`, which gives it a transform, an opacity and pointer rotation, and lets it be an item of an instanced set:
+2. A prefab in `ecs/prefabs/`. For something drawn, build on `objectTraits`, which gives it a transform, an opacity and pointer rotation:
 
 ```ts
+import { type IObjectOptions, objectTraits } from '@/shared/ecs/prefabs';
+import type { Scene } from '@/shared/types';
+
 export function spawnCube(scene: Scene, options?: IObjectOptions) {
 	return scene.spawn(IsCube, ...objectTraits(options));
 }
 ```
 
-3. A view in `views/canvas/<Name>/`: a mesh that takes `ref` and any shared geometry or material as props.
-4. A controller in `controllers/canvas/<Name>Controller/`: find the entity, link the mesh to it, render the view.
+`IObjectOptions` has four optional fields: `position`, as `[x, y, z]`; `scale`, one factor for all axes; and `instanceOf` with `index`, which make the entity an item of an instanced set.
+
+3. A name for the mesh in `constants/names.ts`, so that tests and debugging tools can find it.
+4. A view in `views/canvas/<Name>/`. It takes `ref` and any shared geometry or material as props, and declares what is its own. A material that should fade needs `transparent`:
 
 ```tsx
+export interface ICubeProps {
+	ref?: React.Ref<Mesh>;
+}
+
+export const Cube = (props: ICubeProps) => {
+	const { ref } = props;
+
+	return (
+		<mesh ref={ref} name={CUBE_NAME} castShadow receiveShadow>
+			<boxGeometry args={[CUBE_SIZE, CUBE_SIZE, CUBE_SIZE]} />
+			<meshPhongMaterial transparent color={CUBE_COLOR} />
+		</mesh>
+	);
+};
+```
+
+5. A controller in `controllers/canvas/<Name>Controller/`: find the entity, link the mesh to it, render the view.
+
+```tsx
+import type { Entity } from 'koota';
+import { useQueryFirst } from 'koota/react';
+
+import { useObject3DRef } from '@/shared/hooks';
+
 export const CubeController = () => {
 	const cube = useQueryFirst(IsCube);
 
@@ -72,7 +102,7 @@ const CubeOf = (props: { entity: Entity }) => {
 };
 ```
 
-5. Spawn it in the scene prefab, and mount the controller in the scene controller.
+6. Spawn it in the scene prefab, and mount the controller in the scene controller.
 
 For many of a kind drawn by one mesh, spawn a set with `spawnInstances(scene, IsCube)` and each item with `instanceOf` and `index`, and link the `InstancedMesh` with `useInstancesRef(set)`. `ToriController` and `HelmetsController` are the examples.
 

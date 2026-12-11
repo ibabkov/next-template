@@ -44,7 +44,7 @@ Two scenes that mirror each other and share everything else:
 - Everything turns with the pointer.
 - The model loads behind a loader screen with a progress bar.
 - In `/torus`, clicking a helmet of the ring steps its tint through a palette.
-- In development a panel offers a checkbox that fades the objects in and out, and a button for each scene.
+- In development a panel offers a checkbox that fades the objects in and out and a button for each scene, and an overlay shows the frame rate and the frame times.
 - Frames are drawn on demand: an idle scene draws nothing.
 
 The demo is there to show each pattern once. Delete `src/scenes/helmet` and `src/scenes/torus` and their pages when you start your own scenes.

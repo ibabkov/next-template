@@ -12,7 +12,8 @@ Naming, files and imports. Lint enforces the import rules; the rest is by review
 | Action | What happened, or what is wanted | `setPointer`, `recordClick` |
 | Controller | Always ends in `Controller` | `InputController`, `HelmetController` |
 | Scene controller | `<Name>SceneController` | `HelmetSceneController` |
-| Controller that lists a kind | `<Name>ListController` | `HelmetListController` |
+| Controller of an instanced set | The plural of the kind | `ToriController`, `HelmetsController` |
+| Controller that renders one controller per entity of a kind | `<Name>ListController`. The demo has none | |
 | View | Bare name | `Helmet`, `Loader`, `ProgressBar` |
 | Hook | `use<Name>` | `useScene`, `useObject3DRef` |
 | TSL file | `<name>.tsl.ts` | `instancedOpacity.tsl.ts` |
@@ -23,10 +24,19 @@ Naming, files and imports. Lint enforces the import rules; the rest is by review
 ## Files and folders
 
 - A controller, a view or a hook has its own folder: `Name/Name.tsx`, an optional `Name.module.css`, an `index.ts` that re-exports it, and `__tests__/`.
-- Every folder has an `index.ts`. Import across layers through it, with the `@/` alias; import within a layer by relative path.
-- Two barrels must not be widened. `controllers/dom/index.ts` leaves out `DevHudController`, which is loaded in development only. A scene's `index.ts` exports its name, its route and its systems, and nothing that renders.
+- A layer folder, such as `ecs/prefabs/` or `views/canvas/`, has an `index.ts`. A folder that only groups layers has none: `ecs/`, `ecs/traits/`, `ecs/systems/`, `controllers/`, `views/`.
+- Three files are imported by their path, with no barrel: `ecs/world.ts`, `ecs/systems/pipeline.ts` and `ecs/systems/sceneSystem.ts`.
+- Some barrels must not be widened. `controllers/dom/index.ts` leaves out `DevHudController`, and `controllers/canvas/index.ts` leaves out `PerfController`: both are loaded in development only, by a dynamic import. A scene's `index.ts` exports its name, its route and its systems, and nothing that renders.
 - A folder is created when it gets its first file.
 - A file in `controllers/dom/` starts with `'use client'`.
+
+## Imports
+
+- Across layers: the `@/` alias, through the layer's `index.ts`, as in `@/shared/ecs/traits/state`. This holds inside `ecs/` too.
+- Within one layer: a relative path, as in `'./objectTraits'` or `'../LoadingController'`.
+- A test imports its subject from `'..'`.
+- Order: packages first, then `@/` imports, then relative ones, each group sorted by path, with an empty line between groups.
+- A file with JSX imports `React`.
 
 ## Constants
 
