@@ -18,6 +18,7 @@
 			"@/*": ["./src/*"]
 		},
 		"typeRoots": ["src/typings", "node_modules/@types"],
+		"types": ["jest"],
 		"plugins": [
 			{
 				"name": "next"
