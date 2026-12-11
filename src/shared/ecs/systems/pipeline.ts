@@ -1,6 +1,7 @@
 import type { Pipeline, SceneStageSystems, SystemGroup } from '@/shared/types';
 
 import { FrameDelta } from '../traits/input';
+import { cleanup } from './cleanup';
 import { input } from './input';
 import { simulation } from './simulation';
 import { sync } from './sync';
@@ -12,7 +13,7 @@ const stages: SystemGroup[] = [
 	{ name: 'input', systems: input },
 	{ name: 'simulation', systems: simulation },
 	{ name: 'sync', systems: sync },
-	{ name: 'cleanup', systems: [] },
+	{ name: 'cleanup', systems: cleanup },
 ];
 
 /** Builds a pipeline: in each stage the shared systems run first, then those of each scene. */

@@ -1,14 +1,24 @@
-import { type EventDispatcher, Euler, type InstancedMesh, Matrix4, type Mesh, Quaternion, Vector3 } from 'three';
+import {
+	type BufferGeometry,
+	Color,
+	type EventDispatcher,
+	Euler,
+	type InstancedMesh,
+	type Material,
+	Matrix4,
+	type Mesh,
+	Quaternion,
+	Vector3,
+} from 'three';
 
 import { pipeline } from '@/scenes';
-import { TORUS_NAME, HELMETS_NAME, RING_COUNT, RING_ITEM_SCALE, RING_RADIUS, SCENE_NAME } from '@/scenes/torus/constants';
-import { MAX_ROTATION_X, MAX_ROTATION_Y } from '@/shared/constants';
+import { TORUS_NAME, HELMETS_NAME, PALETTE, RING_COUNT, RING_ITEM_SCALE, RING_RADIUS, SCENE_NAME } from '@/scenes/torus/constants';
+import { FADE_DURATION, INSTANCE_OPACITY_ATTRIBUTE, MAX_ROTATION_X, MAX_ROTATION_Y } from '@/shared/constants';
 import { actions } from '@/shared/ecs/actions';
-import { createTestWorld, renderScene, waitUntil } from '@/shared/testing';
+import { createTestWorld, FRAME, renderScene, waitUntil } from '@/shared/testing';
 
 import { TorusSceneController } from '..';
 
-const FRAME = 1 / 60;
 const WIDTH = 800;
 const HEIGHT = 600;
 
@@ -51,6 +61,42 @@ describe('TorusSceneController', () => {
 		}
 	});
 
+	it('fades the torus through its own material and each of the helmets through the ring, and hides them at zero', async () => {
+		const world = createTestWorld();
+		const renderer = await renderTorusScene(world);
+		const torus = renderer.scene.findByProps({ name: TORUS_NAME }).instance as Mesh<BufferGeometry, Material>;
+		const helmets = renderer.scene.findByProps({ name: HELMETS_NAME }).instance as InstancedMesh;
+		const halfAFade = Math.round(FADE_DURATION / 2 / FRAME);
+
+		await renderer.advanceFrames(1, FRAME);
+		actions(world).setObjectsVisibility(false);
+		await renderer.advanceFrames(halfAFade, FRAME);
+
+		expect(torus.material.opacity).toBeCloseTo(0.5, 1);
+		expect(torus.visible).toBe(true);
+		expect(opacitiesOf(helmets)).toEqual(Array.from({ length: RING_COUNT }, () => expect.closeTo(0.5, 1)));
+
+		await renderer.advanceFrames(halfAFade + 2, FRAME);
+
+		expect(torus.material.opacity).toBe(0);
+		expect(torus.visible).toBe(false);
+		expect(opacitiesOf(helmets)).toEqual(Array.from({ length: RING_COUNT }, () => 0));
+	});
+
+	it('tints the ring helmet that is clicked, and no other', async () => {
+		const world = createTestWorld();
+		const renderer = await renderTorusScene(world);
+		const helmets = renderer.scene.findByProps({ name: HELMETS_NAME });
+
+		await renderer.advanceFrames(1, FRAME);
+		await renderer.fireEvent(helmets, 'click', { instanceId: 2 });
+		await renderer.advanceFrames(1, FRAME);
+
+		expect(tintsOf(helmets.instance as InstancedMesh)).toEqual(
+			Array.from({ length: RING_COUNT }, (_, index) => (index === 2 ? PALETTE[1] : PALETTE[0])),
+		);
+	});
+
 	it('leaves the shared geometries alone when the scene unmounts', async () => {
 		const world = createTestWorld();
 		const renderer = await renderTorusScene(world);
@@ -88,6 +134,22 @@ function itemsOf(mesh: InstancedMesh) {
 	}
 
 	return items;
+}
+
+/** Reads back the opacity the instanced mesh holds for each of its items. */
+function opacitiesOf(mesh: InstancedMesh) {
+	return Array.from(mesh.geometry.getAttribute(INSTANCE_OPACITY_ATTRIBUTE).array);
+}
+
+/** Reads back the tint the instanced mesh holds for each of its items, as a hex colour. */
+function tintsOf(mesh: InstancedMesh) {
+	const tint = new Color();
+
+	return Array.from({ length: mesh.count }, (_, index) => {
+		mesh.getColorAt(index, tint);
+
+		return `#${tint.getHexString()}`;
+	});
 }
 
 /** Counts how often a three.js object is disposed from now on. */

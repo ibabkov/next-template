@@ -6,7 +6,7 @@ import { SceneRequestController } from '@/shared/controllers/dom';
 import { isSceneLoaded } from '@/shared/ecs/utils';
 import { useScene } from '@/shared/hooks';
 import { selectIsSceneLoading, selectLoadingProgress, useAppStore } from '@/shared/stores';
-import { createTestWorld, FAKE_MODEL_FILES, renderInCanvas, waitUntil } from '@/shared/testing';
+import { createTestWorld, FAKE_MODEL_FILES, holdFakeModels, renderInCanvas, waitUntil } from '@/shared/testing';
 
 import { SceneSwitchController } from '..';
 
@@ -19,12 +19,14 @@ describe('SceneSwitchController', () => {
 	it('shows the loader, with the loaded share, until the files of the scene are loaded', async () => {
 		const world = createTestWorld();
 		const { seen, StoreProbe } = createStoreProbe();
+		const letModelsLoad = holdFakeModels();
 
 		await renderInCanvas(world, withScene('slow', <StoreProbe />));
 
 		expect(seen.at(-1)?.isSceneLoading).toBe(true);
 		expect(isSceneLoaded(world, 'slow')).toBe(false);
 
+		letModelsLoad();
 		await waitUntil(() => isSceneLoaded(world, 'slow'));
 
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);
@@ -46,12 +48,15 @@ describe('SceneSwitchController', () => {
 		expect(isSceneLoaded(world, 'instant')).toBe(true);
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);
 
+		const letModelsLoad = holdFakeModels();
+
 		await renderer.update(withScene('slow', <StoreProbe />));
 
 		expect(isSceneLoaded(world, 'instant')).toBe(false);
 		expect(isSceneLoaded(world, 'slow')).toBe(false);
 		expect(seen.at(-1)?.isSceneLoading).toBe(true);
 
+		letModelsLoad();
 		await waitUntil(() => isSceneLoaded(world, 'slow'));
 
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);
@@ -95,11 +100,14 @@ describe('SceneSwitchController', () => {
 		await waitUntil(() => isSceneLoaded(world, 'slow'));
 		await renderer.update(withScene('instant', <StoreProbe />));
 		useLoader.clear(GLTFLoader, MODEL_URL);
+		const letModelsLoad = holdFakeModels();
+
 		await renderer.update(withScene('slow', <StoreProbe />));
 
 		expect(isSceneLoaded(world, 'slow')).toBe(false);
 		expect(seen.at(-1)?.isSceneLoading).toBe(true);
 
+		letModelsLoad();
 		await waitUntil(() => isSceneLoaded(world, 'slow'));
 
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);

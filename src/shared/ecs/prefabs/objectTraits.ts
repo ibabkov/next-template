@@ -2,7 +2,7 @@ import type { ConfigurableTrait, Entity } from 'koota';
 
 import type { Vector3Tuple } from '@/shared/types';
 
-import { FollowsPointer, InstanceOf, Position, Rotation, Scale } from '../traits/state';
+import { FollowsPointer, InstanceOf, Opacity, Position, Rotation, Scale } from '../traits/state';
 
 export interface IObjectOptions {
 	position?: Vector3Tuple;
@@ -18,7 +18,7 @@ export interface IObjectOptions {
 export function objectTraits(options: IObjectOptions = {}): ConfigurableTrait[] {
 	const { position = [0, 0, 0], scale = 1, instanceOf, index = 0 } = options;
 	const [x, y, z] = position;
-	const traits: ConfigurableTrait[] = [Position({ x, y, z }), Rotation, Scale({ x: scale, y: scale, z: scale }), FollowsPointer];
+	const traits: ConfigurableTrait[] = [Position({ x, y, z }), Rotation, Scale({ x: scale, y: scale, z: scale }), Opacity, FollowsPointer];
 
 	if (instanceOf !== undefined) traits.push(InstanceOf(instanceOf, { index }));
 

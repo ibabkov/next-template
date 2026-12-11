@@ -3,20 +3,29 @@
 import { Canvas } from '@react-three/fiber';
 import type { World } from 'koota';
 import { WorldProvider } from 'koota/react';
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 
 import { MAX_PIXEL_RATIO } from '@/shared/constants';
 import { EnvironmentController, FrameloopController, InputController, SceneSwitchController } from '@/shared/controllers/canvas';
 import { createAppWorld } from '@/shared/ecs/world';
 import { selectActiveScene, useAppStore } from '@/shared/stores';
-import type { Pipeline, SceneList } from '@/shared/types';
+import type { Pipeline, SceneList, SceneRoutes } from '@/shared/types';
 import { createRenderer, isRenderingSupported } from '@/shared/utils';
 import { StatusPage } from '@/shared/views/dom';
 
 import { LoadingController } from '../LoadingController';
+import { VisibilitySyncController } from '../VisibilitySyncController';
+
+/** The development panel is downloaded in development only: in a production build this import does not exist. */
+const DevHudController =
+	process.env.NODE_ENV === 'development'
+		? lazy(() => import('../DevHudController').then(module => ({ default: module.DevHudController })))
+		: null;
 
 export interface IApplicationControllerProps {
 	scenes: SceneList;
+	/** Where each scene is reached, for the development panel's scene buttons. */
+	routes: SceneRoutes;
 	pipeline: Pipeline;
 	children: React.ReactNode;
 }
@@ -26,7 +35,7 @@ export interface IApplicationControllerProps {
  * Both exist in the browser only. One canvas serves every scene, so a scene change never recreates the renderer.
  */
 export const ApplicationController = (props: IApplicationControllerProps) => {
-	const { scenes, pipeline, children } = props;
+	const { scenes, routes, pipeline, children } = props;
 	const activeScene = useAppStore(selectActiveScene);
 	const [world, setWorld] = useState<World | null>(null);
 	const [isSupported, setIsSupported] = useState(true);
@@ -52,6 +61,12 @@ export const ApplicationController = (props: IApplicationControllerProps) => {
 			<LoadingController />
 			{world && (
 				<WorldProvider world={world}>
+					<VisibilitySyncController />
+					{DevHudController && (
+						<Suspense fallback={null}>
+							<DevHudController routes={routes} />
+						</Suspense>
+					)}
 					{activeScene && (
 						<Canvas
 							frameloop="demand"

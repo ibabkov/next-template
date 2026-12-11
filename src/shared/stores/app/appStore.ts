@@ -8,6 +8,8 @@ export interface IAppState {
 	readyScene: string | null;
 	/** The loaded share of the requested scene's files, from 0 to 1; null while it is not known. */
 	loadingProgress: number | null;
+	/** What scenes left behind when they unloaded. Filled in development only, for the dev HUD. */
+	leakWarnings: string[];
 }
 
 export interface IAppActions {
@@ -19,6 +21,7 @@ export interface IAppActions {
 	markSceneReady: (name: string | null) => void;
 	/** Records the loaded share of a scene's files. A scene that is no longer the requested one is ignored. */
 	setLoadingProgress: (scene: string, progress: number) => void;
+	addLeakWarnings: (warnings: string[]) => void;
 }
 
 export type AppStore = ReturnType<typeof createAppStore>;
@@ -31,11 +34,18 @@ export const createAppStore = () => {
 				activeScene: null,
 				readyScene: null,
 				loadingProgress: null,
+				leakWarnings: [],
 				requestScene: name => set({ activeScene: name, loadingProgress: null }, undefined, 'requestScene'),
 				releaseScene: name => set(state => (state.activeScene === name ? { activeScene: null } : state), undefined, 'releaseScene'),
 				markSceneReady: name => set({ readyScene: name }, undefined, 'markSceneReady'),
 				setLoadingProgress: (scene, progress) =>
 					set(state => (state.activeScene === scene ? { loadingProgress: progress } : state), undefined, 'setLoadingProgress'),
+				addLeakWarnings: warnings =>
+					set(
+						state => (warnings.length > 0 ? { leakWarnings: [...state.leakWarnings, ...warnings] } : state),
+						undefined,
+						'addLeakWarnings',
+					),
 			}),
 			{ name: 'app', enabled: process.env.NODE_ENV === 'development' },
 		),

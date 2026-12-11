@@ -1,6 +1,9 @@
 import type { SceneStageSystems } from '@/shared/types';
 
-export { SCENE_NAME } from './constants';
+import { simulation } from './ecs/systems/simulation';
+import { sync } from './ecs/systems/sync';
+
+export { SCENE_NAME, SCENE_ROUTE } from './constants';
 
 /** The systems this scene adds to the pipeline. Its controller is loaded on demand by scenes/index.ts. */
-export const systems: SceneStageSystems = {};
+export const systems: SceneStageSystems = { simulation, sync };

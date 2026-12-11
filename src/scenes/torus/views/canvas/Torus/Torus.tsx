@@ -15,7 +15,7 @@ export const Torus = (props: ITorusProps) => {
 
 	return (
 		<mesh ref={ref} name={TORUS_NAME} geometry={geometry} castShadow receiveShadow>
-			<meshPhongMaterial color={TORUS_COLOR} />
+			<meshPhongMaterial transparent color={TORUS_COLOR} />
 		</mesh>
 	);
 };

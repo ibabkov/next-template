@@ -1,10 +1,11 @@
 import { RING_COUNT, RING_ITEM_SCALE, RING_RADIUS } from '@/scenes/torus/constants';
+import { Color, PaletteIndex } from '@/scenes/torus/ecs/traits/state';
 import { spawnHelmet, spawnInstances, spawnTorus } from '@/shared/ecs/prefabs';
 import { IsHelmet } from '@/shared/ecs/traits/state';
 import type { Scene } from '@/shared/types';
 import { pointOnRing } from '@/shared/utils';
 
-/** Spawns everything the torus scene consists of: a torus ringed by instanced helmets. */
+/** Spawns everything the torus scene consists of: a torus ringed by instanced helmets, each of which can be tinted. */
 export function spawnTorusScene(scene: Scene) {
 	spawnTorus(scene);
 
@@ -14,6 +15,6 @@ export function spawnTorusScene(scene: Scene) {
 		// Half a step round the ring, so that no item stands straight in front of the centre object.
 		const position = pointOnRing(index + 0.5, RING_COUNT, RING_RADIUS);
 
-		spawnHelmet(scene, { instanceOf: ring, index, position, scale: RING_ITEM_SCALE });
+		spawnHelmet(scene, { instanceOf: ring, index, position, scale: RING_ITEM_SCALE }).add(Color, PaletteIndex);
 	}
 }

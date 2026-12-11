@@ -17,6 +17,7 @@ export const Helmet = (props: IHelmetProps) => {
 	return (
 		<mesh ref={ref} name={HELMET_NAME} geometry={geometry} castShadow receiveShadow>
 			<meshStandardMaterial
+				transparent
 				map={modelMaterial.map}
 				normalMap={modelMaterial.normalMap}
 				roughnessMap={modelMaterial.roughnessMap}

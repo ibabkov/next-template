@@ -29,6 +29,7 @@ export function useScene(name: string, spawnContents: ScenePrefab, options: IUse
 	const { assets = [], owns = [] } = options;
 	const world = useWorld();
 	const setLoadingProgress = useAppStore(state => state.setLoadingProgress);
+	const addLeakWarnings = useAppStore(state => state.addLeakWarnings);
 
 	useAssets(assets, progress => setLoadingProgress(name, progress));
 
@@ -47,14 +48,18 @@ export function useScene(name: string, spawnContents: ScenePrefab, options: IUse
 				let objects = 0;
 
 				sceneGraph.traverse(() => objects++);
-				reportLeaks(name, {
+
+				const warnings = reportLeaks(name, {
 					entities: world.entities.length,
 					'scene objects': objects,
 					geometries: renderer.info.memory.geometries,
 					textures: renderer.info.memory.textures,
 				});
+
+				warnings.forEach(warning => console.warn(warning));
+				addLeakWarnings(warnings);
 			}
 		};
 		// `owns` lists module-level instances, so it is left out: a new array on each render must not reload the scene.
-	}, [name, spawnContents, loadScene, unloadScene, world, renderer, sceneGraph]);
+	}, [name, spawnContents, loadScene, unloadScene, world, renderer, sceneGraph, addLeakWarnings]);
 }

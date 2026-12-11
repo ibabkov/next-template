@@ -1,14 +1,23 @@
-import { type EventDispatcher, Euler, type InstancedMesh, Matrix4, type Mesh, Quaternion, Vector3 } from 'three';
+import {
+	type BufferGeometry,
+	type EventDispatcher,
+	Euler,
+	type InstancedMesh,
+	type Material,
+	Matrix4,
+	type Mesh,
+	Quaternion,
+	Vector3,
+} from 'three';
 
 import { pipeline } from '@/scenes';
 import { HELMET_NAME, TORI_NAME, RING_COUNT, RING_ITEM_SCALE, RING_RADIUS, SCENE_NAME } from '@/scenes/helmet/constants';
-import { MAX_ROTATION_X, MAX_ROTATION_Y } from '@/shared/constants';
+import { FADE_DURATION, INSTANCE_OPACITY_ATTRIBUTE, MAX_ROTATION_X, MAX_ROTATION_Y } from '@/shared/constants';
 import { actions } from '@/shared/ecs/actions';
-import { createTestWorld, renderScene, waitUntil } from '@/shared/testing';
+import { createTestWorld, FRAME, renderScene, waitUntil } from '@/shared/testing';
 
 import { HelmetSceneController } from '..';
 
-const FRAME = 1 / 60;
 const WIDTH = 800;
 const HEIGHT = 600;
 
@@ -51,6 +60,28 @@ describe('HelmetSceneController', () => {
 		}
 	});
 
+	it('fades the helmet through its own material and each of the tori through the ring, and hides them at zero', async () => {
+		const world = createTestWorld();
+		const renderer = await renderHelmetScene(world);
+		const helmet = renderer.scene.findByProps({ name: HELMET_NAME }).instance as Mesh<BufferGeometry, Material>;
+		const tori = renderer.scene.findByProps({ name: TORI_NAME }).instance as InstancedMesh;
+		const halfAFade = Math.round(FADE_DURATION / 2 / FRAME);
+
+		await renderer.advanceFrames(1, FRAME);
+		actions(world).setObjectsVisibility(false);
+		await renderer.advanceFrames(halfAFade, FRAME);
+
+		expect(helmet.material.opacity).toBeCloseTo(0.5, 1);
+		expect(helmet.visible).toBe(true);
+		expect(opacitiesOf(tori)).toEqual(Array.from({ length: RING_COUNT }, () => expect.closeTo(0.5, 1)));
+
+		await renderer.advanceFrames(halfAFade + 2, FRAME);
+
+		expect(helmet.material.opacity).toBe(0);
+		expect(helmet.visible).toBe(false);
+		expect(opacitiesOf(tori)).toEqual(Array.from({ length: RING_COUNT }, () => 0));
+	});
+
 	it('leaves the shared geometries alone when the scene unmounts', async () => {
 		const world = createTestWorld();
 		const renderer = await renderHelmetScene(world);
@@ -88,6 +119,11 @@ function itemsOf(mesh: InstancedMesh) {
 	}
 
 	return items;
+}
+
+/** Reads back the opacity the instanced mesh holds for each of its items. */
+function opacitiesOf(mesh: InstancedMesh) {
+	return Array.from(mesh.geometry.getAttribute(INSTANCE_OPACITY_ATTRIBUTE).array);
 }
 
 /** Counts how often a three.js object is disposed from now on. */

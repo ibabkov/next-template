@@ -9,11 +9,13 @@ export interface IHelmetsProps {
 	material: Material;
 	/** How many helmets the mesh can draw. */
 	capacity: number;
+	/** Called with the slot of the helmet that was clicked. */
+	onItemClick: (index: number) => void;
 }
 
 /** The ring of helmets: one instanced mesh draws them all. */
 export const Helmets = (props: IHelmetsProps) => {
-	const { ref, geometry, material, capacity } = props;
+	const { ref, geometry, material, capacity, onItemClick } = props;
 
 	return (
 		<instancedMesh
@@ -24,6 +26,7 @@ export const Helmets = (props: IHelmetsProps) => {
 			material={material}
 			castShadow
 			receiveShadow
+			onClick={event => event.instanceId !== undefined && onItemClick(event.instanceId)}
 		/>
 	);
 };

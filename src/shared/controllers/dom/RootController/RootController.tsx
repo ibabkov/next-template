@@ -2,8 +2,8 @@
 
 import React from 'react';
 
-import { pipeline, scenes } from '@/scenes';
-import { AppStoreProvider } from '@/shared/stores';
+import { pipeline, routes, scenes } from '@/scenes';
+import { AppStoreProvider, SettingsStoreProvider } from '@/shared/stores';
 
 import { ApplicationController } from '../ApplicationController';
 
@@ -20,9 +20,11 @@ export const RootController = (props: IRootControllerProps) => {
 
 	return (
 		<AppStoreProvider>
-			<ApplicationController scenes={scenes} pipeline={pipeline}>
-				{children}
-			</ApplicationController>
+			<SettingsStoreProvider>
+				<ApplicationController scenes={scenes} routes={routes} pipeline={pipeline}>
+					{children}
+				</ApplicationController>
+			</SettingsStoreProvider>
 		</AppStoreProvider>
 	);
 };

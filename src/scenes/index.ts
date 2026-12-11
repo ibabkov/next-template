@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 
 import { createPipeline } from '@/shared/ecs/systems/pipeline';
-import type { SceneList } from '@/shared/types';
+import type { SceneList, SceneRoutes } from '@/shared/types';
 
 import * as helmet from './helmet';
 import * as torus from './torus';
@@ -14,6 +14,12 @@ export const scenes: SceneList = {
 	[torus.SCENE_NAME]: lazy(() =>
 		import('./torus/controllers/canvas/TorusSceneController').then(module => ({ default: module.TorusSceneController })),
 	),
+};
+
+/** Where each scene is reached. Development tools navigate with it; the pages under src/app/ are what define the routes. */
+export const routes: SceneRoutes = {
+	[helmet.SCENE_NAME]: helmet.SCENE_ROUTE,
+	[torus.SCENE_NAME]: torus.SCENE_ROUTE,
 };
 
 /** The one pipeline of the app: the shared systems, then every scene's, stage by stage. */
