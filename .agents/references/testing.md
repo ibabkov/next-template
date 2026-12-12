@@ -93,4 +93,7 @@ Lint enforces these in `eslint/tests.js`:
 
 `src/scenes/__tests__/leak.test.tsx` runs over the scene list: it loads and unloads every scene twice and compares what is left in the world and in the scene graph after each round. A new scene is covered without writing a test.
 
-In development the same comparison runs after every unload and also counts the renderer's geometries and textures. Growth is reported in the console and in the dev panel. A GPU count is reported only when it grows at two unloads in a row, because it also grows, once, when something shared is uploaded for the first time.
+In development `useLeakReport` makes the same comparison after every unload and also counts the renderer's geometries and textures. Growth is reported in the console and in the dev panel.
+
+- A GPU count is reported only when it grows at two unloads in a row, because it also grows, once, when something shared is uploaded for the first time.
+- An unload that a load follows at once is not counted. React's StrictMode unloads a scene and loads it again as soon as it mounts, and a hot reload does the same.

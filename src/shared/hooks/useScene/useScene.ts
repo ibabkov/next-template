@@ -1,13 +1,12 @@
-import { useThree } from '@react-three/fiber';
-import { useActions, useWorld } from 'koota/react';
+import { useActions } from 'koota/react';
 import { useEffect, useEffectEvent } from 'react';
 
 import { actions } from '@/shared/ecs/actions';
 import { useAppStore } from '@/shared/stores';
 import type { ScenePrefab } from '@/shared/types';
 
-import { reportLeaks } from './reportLeaks';
 import { type SceneAsset, useAssets } from './useAssets';
+import { useLeakReport } from './useLeakReport';
 
 /** Anything that holds GPU memory until it is disposed: a geometry, a material, a texture. */
 interface IDisposable {
@@ -27,15 +26,11 @@ export interface IUseSceneOptions {
  */
 export function useScene(name: string, spawnContents: ScenePrefab, options: IUseSceneOptions = {}) {
 	const { assets = [], owns = [] } = options;
-	const world = useWorld();
 	const setLoadingProgress = useAppStore(state => state.setLoadingProgress);
-	const addLeakWarnings = useAppStore(state => state.addLeakWarnings);
 
 	useAssets(assets, progress => setLoadingProgress(name, progress));
 
 	const { loadScene, unloadScene } = useActions(actions);
-	const renderer = useThree(state => state.gl);
-	const sceneGraph = useThree(state => state.scene);
 	// Reads the list as it is when the scene unloads, so a new array on a re-render does not reload the scene.
 	const disposeOwned = useEffectEvent(() => {
 		owns.forEach(instances => Object.values(instances).forEach(instance => instance.dispose()));
@@ -47,21 +42,9 @@ export function useScene(name: string, spawnContents: ScenePrefab, options: IUse
 		return () => {
 			unloadScene(scene);
 			disposeOwned();
-
-			if (process.env.NODE_ENV === 'development') {
-				let objects = 0;
-
-				sceneGraph.traverse(() => objects++);
-
-				const warnings = reportLeaks(
-					name,
-					{ entities: world.entities.length, 'scene objects': objects },
-					{ geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures },
-				);
-
-				warnings.forEach(warning => console.warn(warning));
-				addLeakWarnings(warnings);
-			}
 		};
-	}, [name, spawnContents, loadScene, unloadScene, world, renderer, sceneGraph, addLeakWarnings]);
+	}, [name, spawnContents, loadScene, unloadScene]);
+
+	// After the effect above, so that it counts what is left once the scene has unloaded.
+	useLeakReport(name);
 }
