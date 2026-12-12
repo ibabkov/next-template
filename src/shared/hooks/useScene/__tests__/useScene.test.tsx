@@ -1,11 +1,33 @@
-import React from 'react';
+import React, { StrictMode } from 'react';
+import { Loader, Texture } from 'three';
 
 import { isSceneLoaded } from '@/shared/ecs/utils';
-import { createTestWorld, renderInCanvas } from '@/shared/testing';
+import { createTestWorld, renderInCanvas, waitUntil } from '@/shared/testing';
+import { clearAsset, isAssetRequested, loadAsset } from '@/shared/utils';
 
-import { useScene } from '..';
+import { type IUseSceneOptions, type SceneAsset, useScene } from '..';
+
+const TREE_URL = '/scenes/test/tree.png';
+const loads: string[] = [];
+const spawns: string[] = [];
+
+/** A loader that fetches nothing: it records each load and delivers a texture of its own. */
+class TreeLoader extends Loader<Texture> {
+	load(url: string, onLoad: (texture: Texture) => void) {
+		loads.push(url);
+		queueMicrotask(() => onLoad(new Texture()));
+	}
+}
+
+const TREE: SceneAsset = [TreeLoader, TREE_URL];
 
 describe('useScene', () => {
+	afterEach(() => {
+		loads.length = 0;
+		spawns.length = 0;
+		clearAsset(TreeLoader, TREE_URL);
+	});
+
 	it('loads the scene while its controller is mounted', async () => {
 		const world = createTestWorld();
 		const renderer = await renderInCanvas(world, <TestSceneController owns={[]} />);
@@ -17,7 +39,7 @@ describe('useScene', () => {
 		expect(isSceneLoaded(world, 'test')).toBe(false);
 	});
 
-	it('disposes what the scene owns when it unloads', async () => {
+	it('disposes the instances that the scene owns when it unloads', async () => {
 		const world = createTestWorld();
 		const geometries = { treeGeometry: createDisposable() };
 		const renderer = await renderInCanvas(world, <TestSceneController owns={[geometries]} />);
@@ -28,16 +50,86 @@ describe('useScene', () => {
 
 		expect(geometries.treeGeometry.dispose).toHaveBeenCalledTimes(1);
 	});
+
+	it('frees a file that the scene owns when it unloads, so that the file loads again with the scene', async () => {
+		const world = createTestWorld();
+		const disposals = countDisposals(await loadAsset(TreeLoader, TREE_URL));
+		const renderer = await renderInCanvas(world, <TestSceneController assets={[TREE]} owns={[TREE]} />);
+
+		await waitUntil(() => isSceneLoaded(world, 'test'));
+
+		expect(disposals.count).toBe(0);
+
+		await renderer.unmount();
+		await nextTask();
+
+		expect(disposals.count).toBe(1);
+		expect(isAssetRequested(TreeLoader, TREE_URL)).toBe(false);
+
+		await renderInCanvas(world, <TestSceneController assets={[TREE]} owns={[TREE]} />);
+		await waitUntil(() => isSceneLoaded(world, 'test'));
+
+		expect(loads).toEqual([TREE_URL, TREE_URL]);
+	});
+
+	it('keeps its file when it unloads and loads again at once, as it does in StrictMode', async () => {
+		const world = createTestWorld();
+		const disposals = countDisposals(await loadAsset(TreeLoader, TREE_URL));
+		// StrictMode rehearses the effects of what is added to a tree that is mounted already, so the canvas is rendered empty first.
+		const renderer = await renderInCanvas(world, null);
+
+		await renderer.update(
+			<StrictMode>
+				<TestSceneController assets={[TREE]} owns={[TREE]} />
+			</StrictMode>,
+		);
+		await waitUntil(() => isSceneLoaded(world, 'test'));
+		await nextTask();
+
+		// StrictMode has loaded the scene, unloaded it and loaded it again.
+		expect(spawns).toHaveLength(2);
+		expect(disposals.count).toBe(0);
+		expect(loads).toEqual([TREE_URL]);
+	});
+
+	it('leaves a file that the scene lists and does not own', async () => {
+		const world = createTestWorld();
+		const disposals = countDisposals(await loadAsset(TreeLoader, TREE_URL));
+		const renderer = await renderInCanvas(world, <TestSceneController assets={[TREE]} />);
+
+		await waitUntil(() => isSceneLoaded(world, 'test'));
+		await renderer.unmount();
+		await nextTask();
+
+		expect(disposals.count).toBe(0);
+		expect(isAssetRequested(TreeLoader, TREE_URL)).toBe(true);
+	});
 });
 
-function TestSceneController(props: { owns: Record<string, { dispose: () => void }>[] }) {
-	useScene('test', spawnNothing, { owns: props.owns });
+function TestSceneController(props: IUseSceneOptions) {
+	useScene('test', recordSpawn, props);
 
 	return null;
 }
 
-function spawnNothing() {}
+function recordSpawn() {
+	spawns.push('test');
+}
 
 function createDisposable() {
 	return { dispose: jest.fn() };
+}
+
+/** Counts how often a three.js object is disposed. */
+function countDisposals(object: Texture) {
+	const disposals = { count: 0 };
+
+	object.addEventListener('dispose', () => disposals.count++);
+
+	return disposals;
+}
+
+/** Waits until everything that was queued for the current step has run. */
+function nextTask() {
+	return new Promise(resolve => setTimeout(resolve));
 }

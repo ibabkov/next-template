@@ -80,7 +80,7 @@ export function spawnHelmetScene(scene: Scene) {
 
 - **Load and unload:** `useScene` loads the scene's files, then calls `loadScene`, which spawns the scene entity and runs the scene prefab. On unmount it calls `unloadScene`, which destroys the scene entity and everything spawned through it.
 - **Scoped spawn:** a prefab spawns through the `scene` it receives, which adds the `InScene` relation. There is no other way to spawn inside a scene, so nothing is left behind.
-- **Options of `useScene`:** both are optional. `assets` lists every file the scene needs, as `[Loader, url]` pairs; a scene with no files leaves it out. `owns` lists the folders of exported instances that only this scene uses, as in `owns: [geometries, materials]`; they are disposed on unload.
+- **Options of `useScene`:** both are optional. `assets` lists every file the scene needs, as `[Loader, url]` pairs; a scene with no files leaves it out. `owns` lists what only this scene uses: its folders of exported instances and its files under `public/scenes/<name>/`, as in `owns: [geometries, materials, [GLTFLoader, TREE_MODEL_URL]]`. On unload the instances are disposed, and each file is disposed and forgotten.
 - **Scene systems:** wrapped with `sceneSystem(SCENE_NAME)` and exported by stage from the scene's `index.ts`. They are in the pipeline from the start and run only while the scene is loaded.
 - **Requesting a scene:** a page renders `SceneRequestController` with the scene's name. It sets `activeScene` in the app store while mounted and clears it on unmount.
 - **Switching:** `SceneSwitchController` mounts the controller of the requested scene. The previous scene unmounts at once, while the next one loads. The canvas, the camera, the lights, the ground and everything shared stay.
@@ -93,6 +93,15 @@ export function spawnHelmetScene(scene: Scene) {
 - `loadAsset(Loader, url)` loads a file once and returns the same promise to every caller; a component reads it with React's `use`. Its cache is the one record of what is loaded, so a scene whose files are loaded opens with no loader. `clearAsset` forgets a file.
 - The app store holds the requested scene (`activeScene`) and the scene on screen (`readyScene`). `LoadingController` shows the `Loader` view while they differ: while the scene's code downloads, its files load, or the renderer starts.
 - A controller reads a loaded file through a hook, such as `useHelmetModel`, which reads the same promise, and passes what the file holds to views as props.
+
+A file's lifetime follows its folder:
+
+- A file under `public/shared/` stays loaded for the app's lifetime.
+- A file under `public/scenes/<name>/` belongs to that scene, which names it in `owns` as well as in `assets`. When the scene unloads, `useScene` lets go of the file with `releaseAsset`. One step later the file is forgotten, so it loads again with the scene, and `disposeAsset` frees what it holds: the geometries, materials, textures and skeletons of its objects, and the image bitmaps behind its textures.
+- The step in between is for an unload that a load follows at once, as in React's StrictMode and on a hot reload: the scene takes its files back with `keepAsset`, and nothing is freed.
+- Only the scene that owns a file uses it. A file that a second scene needs moves to `public/shared/` and out of `owns`; otherwise the second scene would draw objects that were freed.
+- `disposeAsset` frees what the file itself holds. An object made from the file's objects, such as the copy of the geometry that `useHelmetModel` makes, is not part of the file and is not freed with it.
+- A scene that is left while its files are still loading has never mounted, so it frees nothing: those files stay in the cache until the scene has been loaded and unloaded.
 
 ## Stores
 

@@ -155,5 +155,5 @@ The torus scene's click is the example: `Clicked`, `spawnClicked`, `recordClick`
 ## Add a model or a texture
 
 1. Put the file under `public/scenes/<name>/`, or under `public/shared/` once a second scene needs it, and its URL in `constants/assets.ts`.
-2. List it in the `assets` of every scene that uses it, so it loads behind the loader screen.
+2. List it in the `assets` of every scene that uses it, so it loads behind the loader screen. A file under `public/scenes/<name>/` is named in that scene's `owns` as well, as the same `[Loader, url]` pair, so the scene frees it when it unloads.
 3. Read it in a hook with `use(loadAsset(Loader, url))`, as `useHelmetModel` does, and pass what it holds to views as props.

@@ -15,7 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ESLint rules that enforce the architecture: an import allow-list by layer, call bans, test guardrails and the React hooks rules
 - Jest tests that drive each layer through its public contract, with helpers in `src/shared/testing/`
 - A demo of two scenes: a helmet ringed by instanced tori, and a torus ringed by instanced helmets, with pointer rotation, fading, click-to-tint and a loader screen
-- Tween sequences, on-demand rendering, an asset cache, translucent shadows and a postprocessing chain with a vignette and antialiasing
+- Tween sequences, on-demand rendering, translucent shadows and a postprocessing chain with a vignette and antialiasing
+- An asset cache: a file loads once, a shared file stays loaded, and a scene's own file is freed when the scene unloads
 - Development tools, loaded in development only: a leva panel and a stats-gl overlay
 - `AGENTS.md` as the contract for changes, with reference files in `.agents/references/`
 

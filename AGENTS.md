@@ -98,11 +98,11 @@ An idle scene draws nothing. Every action requests a frame, and a system request
 
 ### Lifetime follows location
 
-| A three.js object that is                              | Lives as long as | Freed by                            |
-| ------------------------------------------------------ | ---------------- | ----------------------------------- |
-| Declared in a view's JSX                               | The view         | React Three Fiber, on unmount       |
-| An exported instance in a scene's folder               | The scene        | `useScene`, from the scene's `owns` |
-| An exported instance under `shared/`, or a loaded file | The app          | Nothing                             |
+| A three.js object that is                                                                     | Lives as long as | Freed by                            |
+| --------------------------------------------------------------------------------------------- | ---------------- | ----------------------------------- |
+| Declared in a view's JSX                                                                      | The view         | React Three Fiber, on unmount       |
+| An exported instance in a scene's folder, or loaded from a file under `public/scenes/<name>/` | The scene        | `useScene`, from the scene's `owns` |
+| An exported instance under `shared/`, or loaded from a file under `public/shared/`            | The app          | Nothing                             |
 
 Pass an exported or loaded object to a view as a prop, as in `geometry={torusGeometry}`. An object set through a prop is never disposed by the view.
 

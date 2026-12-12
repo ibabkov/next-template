@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent } from 'react';
 import { actions } from '@/shared/ecs/actions';
 import { useAppStore } from '@/shared/stores';
 import type { ScenePrefab } from '@/shared/types';
+import { keepAsset, releaseAsset } from '@/shared/utils';
 
 import { type SceneAsset, useAssets } from './useAssets';
 import { useLeakReport } from './useLeakReport';
@@ -13,11 +14,18 @@ interface IDisposable {
 	dispose: () => void;
 }
 
+/** A folder of exported instances, such as a scene's `geometries`. */
+type Instances = Record<string, IDisposable>;
+
 export interface IUseSceneOptions {
 	/** Every file the scene needs, whether its own or shared, as in `assets: [[GLTFLoader, HELMET_MODEL_URL]]`. */
 	assets?: SceneAsset[];
-	/** The instances that only this scene uses, by folder, as in `owns: [geometries, materials]`. They are disposed on unload. */
-	owns?: Record<string, IDisposable>[];
+	/**
+	 * What only this scene uses, as in `owns: [geometries, materials, [GLTFLoader, TREE_MODEL_URL]]`: its folders of
+	 * exported instances, and its files under `public/scenes/<name>/`. When the scene unloads, the instances are
+	 * disposed, and each file is disposed and forgotten, so that it loads again with the scene.
+	 */
+	owns?: (Instances | SceneAsset)[];
 }
 
 /**
@@ -31,20 +39,34 @@ export function useScene(name: string, spawnContents: ScenePrefab, options: IUse
 	useAssets(assets, progress => setLoadingProgress(name, progress));
 
 	const { loadScene, unloadScene } = useActions(actions);
-	// Reads the list as it is when the scene unloads, so a new array on a re-render does not reload the scene.
-	const disposeOwned = useEffectEvent(() => {
-		owns.forEach(instances => Object.values(instances).forEach(instance => instance.dispose()));
+	// Both read the list as it is when they run, so a new array on a re-render does not reload the scene.
+	const keepOwned = useEffectEvent(() => {
+		owns.filter(isFile).forEach(file => keepAsset(...file));
+	});
+	const freeOwned = useEffectEvent(() => {
+		owns.forEach(owned => {
+			if (isFile(owned)) releaseAsset(...owned);
+			else Object.values(owned).forEach(instance => instance.dispose());
+		});
 	});
 
 	useEffect(() => {
 		const scene = loadScene(name, spawnContents);
 
+		// A file let go of by an unload a moment ago is taken back: React's StrictMode and a hot reload unload and load at once.
+		keepOwned();
+
 		return () => {
 			unloadScene(scene);
-			disposeOwned();
+			freeOwned();
 		};
 	}, [name, spawnContents, loadScene, unloadScene]);
 
 	// After the effect above, so that it counts what is left once the scene has unloaded.
 	useLeakReport(name);
+}
+
+/** A file is named as it is in `assets`, by its loader class and its URL; a folder of instances is an object. */
+function isFile(owned: Instances | SceneAsset): owned is SceneAsset {
+	return Array.isArray(owned);
 }
