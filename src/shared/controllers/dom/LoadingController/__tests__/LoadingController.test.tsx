@@ -3,9 +3,8 @@ import type { World } from 'koota';
 import React from 'react';
 
 import { actions } from '@/shared/ecs/actions';
-import { Scene } from '@/shared/ecs/traits/state';
 import { type IAppActions, useAppStore } from '@/shared/stores';
-import { createTestWorld, renderInPage } from '@/shared/testing';
+import { createTestWorld, renderInPage, showScenes } from '@/shared/testing';
 
 import { LoadingController } from '..';
 
@@ -54,7 +53,7 @@ describe('LoadingController', () => {
 
 		expect(screen.getByRole('status').textContent).toBe('Preparing');
 
-		act(() => actions(world).markSceneReady(world.queryFirst(Scene)!));
+		act(() => showScenes(world));
 
 		expect(screen.queryByRole('status')).toBeNull();
 	});
@@ -65,7 +64,10 @@ describe('LoadingController', () => {
 
 		act(() => store().requestScene('helmet'));
 		act(() => store().setLoadingProgress('helmet', 1));
-		act(() => actions(world).markSceneReady(actions(world).loadScene('helmet', spawnNothing)));
+		act(() => {
+			actions(world).loadScene('helmet', spawnNothing);
+			showScenes(world);
+		});
 		act(() => store().requestScene('torus'));
 
 		expect(screen.getByRole('status')).toBeTruthy();

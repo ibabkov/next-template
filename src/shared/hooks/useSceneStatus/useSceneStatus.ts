@@ -1,7 +1,6 @@
 import { useQuery } from 'koota/react';
 
-import { IsShown } from '@/shared/ecs/traits/input';
-import { Scene } from '@/shared/ecs/traits/state';
+import { IsShown, Scene } from '@/shared/ecs/traits/state';
 import { selectActiveScene, selectFailedScene, useAppStore } from '@/shared/stores';
 import type { SceneStatus } from '@/shared/types';
 

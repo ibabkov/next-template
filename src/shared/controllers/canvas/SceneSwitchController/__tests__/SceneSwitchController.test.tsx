@@ -3,7 +3,10 @@ import React from 'react';
 import { Loader } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+import { SCENE_PREPARATION_FRAMES } from '@/shared/constants';
+import { FrameloopController } from '@/shared/controllers/canvas';
 import { SceneRequestController } from '@/shared/controllers/dom';
+import { runPipeline } from '@/shared/ecs/systems/pipeline';
 import { isSceneLoaded } from '@/shared/ecs/utils';
 import { useScene, useSceneStatus } from '@/shared/hooks';
 import { selectLoadingProgress, useAppStore } from '@/shared/stores';
@@ -33,13 +36,15 @@ describe('SceneSwitchController', () => {
 		const { seen, StoreProbe } = createStoreProbe();
 		const letModelsLoad = holdFakeModels();
 
-		await renderInCanvas(world, withScene('slow', <StoreProbe />));
+		const renderer = await renderInCanvas(world, withScene('slow', <StoreProbe />));
 
 		expect(seen.at(-1)?.isSceneLoading).toBe(true);
 		expect(isSceneLoaded(world, 'slow')).toBe(false);
 
 		letModelsLoad();
 		await waitUntil(() => isSceneLoaded(world, 'slow'));
+
+		await drawPreparationFrames(renderer, seen);
 
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);
 
@@ -58,6 +63,8 @@ describe('SceneSwitchController', () => {
 		const renderer = await renderInCanvas(world, withScene('instant', <StoreProbe />));
 
 		expect(isSceneLoaded(world, 'instant')).toBe(true);
+		await drawPreparationFrames(renderer, seen);
+
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);
 
 		const letModelsLoad = holdFakeModels();
@@ -70,6 +77,8 @@ describe('SceneSwitchController', () => {
 
 		letModelsLoad();
 		await waitUntil(() => isSceneLoaded(world, 'slow'));
+
+		await drawPreparationFrames(renderer, seen);
 
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);
 	});
@@ -84,6 +93,8 @@ describe('SceneSwitchController', () => {
 		await renderer.update(withScene('sharing', <StoreProbe />));
 
 		expect(isSceneLoaded(world, 'sharing')).toBe(true);
+		await drawPreparationFrames(renderer, seen);
+
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);
 	});
 
@@ -140,6 +151,8 @@ describe('SceneSwitchController', () => {
 		letModelsLoad();
 		await waitUntil(() => isSceneLoaded(world, 'slow'));
 
+		await drawPreparationFrames(renderer, seen);
+
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);
 	});
 
@@ -148,13 +161,15 @@ describe('SceneSwitchController', () => {
 		const { seen, StoreProbe } = createStoreProbe();
 		const errors = silenceErrors();
 
-		await renderInCanvas(world, withScene('flaky', <StoreProbe />));
+		const renderer = await renderInCanvas(world, withScene('flaky', <StoreProbe />));
 		await waitUntil(() => seen.at(-1)?.status === 'failed');
 
 		expect(isSceneLoaded(world, 'flaky')).toBe(false);
 		expect(errors.mock.calls.length).toBeGreaterThan(0);
 
 		await ReactThreeTestRenderer.act(async () => seen.at(-1)?.retryScene());
+		await waitUntil(() => isSceneLoaded(world, 'flaky'));
+		await drawPreparationFrames(renderer, seen);
 		await waitUntil(() => seen.at(-1)?.status === 'ready');
 
 		expect(isSceneLoaded(world, 'flaky')).toBe(true);
@@ -165,7 +180,10 @@ describe('SceneSwitchController', () => {
 		const world = createTestWorld();
 		const { seen, StoreProbe } = createStoreProbe();
 
-		await renderInCanvas(world, withScene('slow', <StoreProbe />));
+		const renderer = await renderInCanvas(world, withScene('slow', <StoreProbe />));
+
+		await waitUntil(() => isSceneLoaded(world, 'slow'));
+		await drawPreparationFrames(renderer, seen);
 		await waitUntil(() => seen.at(-1)?.status === 'ready');
 
 		const statuses = seen.map(state => state.status).filter((status, index, all) => status !== null && status !== all[index - 1]);
@@ -178,6 +196,7 @@ describe('SceneSwitchController', () => {
 function withScene(scene: string, probe: React.ReactNode) {
 	return (
 		<>
+			<FrameloopController pipeline={runPipeline} />
 			<SceneRequestController key={scene} scene={scene} />
 			<SceneSwitchController scenes={scenes} />
 			{probe}
@@ -210,6 +229,15 @@ function FlakySceneController() {
 }
 
 function spawnNothing() {}
+
+/** Runs the frames a loaded scene is prepared for, and waits until React has drawn that the scene is shown. */
+async function drawPreparationFrames(
+	renderer: { advanceFrames: (frames: number, delta: number) => Promise<void> },
+	seen: { status: SceneStatus | null }[],
+) {
+	await renderer.advanceFrames(SCENE_PREPARATION_FRAMES + 1, 1 / 60);
+	await waitUntil(() => seen.at(-1)?.status === 'ready');
+}
 
 /** React reports an error that a boundary catches. The report is kept out of the test output. */
 function silenceErrors() {

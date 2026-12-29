@@ -102,8 +102,8 @@ The app has one resource manager, made by `createResourceManager()` in `Applicat
     | Status | Means | Kept in |
     | --- | --- | --- |
     | `loading` | The scene's code or files are on their way | The app store: the scene is requested and has no entity yet |
-    | `preparing` | Its entities exist, and the renderer is compiling its objects with `compileAsync` | The world: the scene's entity |
-    | `ready` | It is on screen | The world: the `IsShown` tag, which `useScene` records through an action |
+    | `preparing` | Its entities exist, and it is drawn for a few frames behind the loader, in which the renderer compiles its objects' shaders and uploads their data (`SCENE_PREPARATION_FRAMES`) | The world: the scene's entity |
+    | `ready` | It is on screen | The world: the `IsShown` tag, which the `showPreparedScenes` system adds |
     | `failed` | A file could not be loaded | The app store, until `retryScene` or another request |
 
     A scene's systems, wrapped with `sceneSystem`, and whatever plays in a scene, such as a clip or a video, wait for `ready`, so nothing starts behind the loader. A failed scene lets go of its resources, which forgets the file that failed, and the loader's button tries the scene again.

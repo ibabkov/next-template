@@ -6,4 +6,5 @@ export * from './movePointer';
 export * from './renderInCanvas';
 export * from './renderInPage';
 export * from './renderScene';
+export * from './showScenes';
 export * from './waitUntil';

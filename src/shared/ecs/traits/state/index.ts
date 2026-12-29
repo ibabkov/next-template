@@ -5,6 +5,7 @@ export * from './InScene';
 export * from './InstanceOf';
 export * from './IsHelmet';
 export * from './IsInstances';
+export * from './IsShown';
 export * from './IsTorus';
 export * from './Opacity';
 export * from './Pointer';

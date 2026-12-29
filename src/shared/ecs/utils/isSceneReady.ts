@@ -1,7 +1,6 @@
 import type { Entity, World } from 'koota';
 
-import { IsShown } from '@/shared/ecs/traits/input';
-import { InScene, Scene } from '@/shared/ecs/traits/state';
+import { InScene, IsShown, Scene } from '@/shared/ecs/traits/state';
 
 /** Whether the scene with this name is loaded and shown. */
 export function isSceneReady(world: World, name: string) {

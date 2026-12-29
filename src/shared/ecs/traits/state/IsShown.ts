@@ -1,7 +1,7 @@
 import { trait } from 'koota';
 
 /**
- * Recorded on a scene's entity once the renderer has prepared the scene's objects and the scene is on screen.
+ * On a scene's entity once the scene has been drawn for a few frames behind the loader screen and is on screen.
  * Until then the scene is being prepared: its systems, and whatever plays in it, wait for this.
  */
 export const IsShown = trait();

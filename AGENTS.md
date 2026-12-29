@@ -81,13 +81,13 @@ A store value that must affect the world crosses over in one place: a sync contr
 
 ### One frame, five stages
 
-| Stage        | Job                                                  | Shared systems                                                                                      |
-| ------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `time`       | Writes `Time`. Every other system reads time from it | `updateTime`                                                                                        |
-| `input`      | Turns recorded input into what simulation reads      | `normalizePointer`                                                                                  |
-| `simulation` | Reads input, events and state; writes state          | `rotateFromPointer`, `fadeOnVisibilityChange`, `advanceTweens`, `advanceAnimations`                 |
-| `sync`       | Copies changed state to three.js                     | `syncObject3D`, `syncInstances`, `syncOpacity`, `syncInstanceOpacity`, `syncAnimation`, `syncVideo` |
-| `cleanup`    | Destroys the events of the frame                     | `destroyEvents`                                                                                     |
+| Stage        | Job                                                  | Shared systems                                                                                            |
+| ------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `time`       | Writes `Time`. Every other system reads time from it | `updateTime`                                                                                              |
+| `input`      | Turns recorded input into what simulation reads      | `normalizePointer`                                                                                        |
+| `simulation` | Reads input, events and state; writes state          | `showPreparedScenes`, `rotateFromPointer`, `fadeOnVisibilityChange`, `advanceTweens`, `advanceAnimations` |
+| `sync`       | Copies changed state to three.js                     | `syncObject3D`, `syncInstances`, `syncOpacity`, `syncInstanceOpacity`, `syncAnimation`, `syncVideo`       |
+| `cleanup`    | Destroys the events of the frame                     | `destroyEvents`                                                                                           |
 
 - A stage folder exports its ordered list from `index.ts`. `src/scenes/index.ts` assembles the one pipeline: shared systems first, then each scene's.
 - A scene's system is wrapped with `sceneSystem(SCENE_NAME)`, so it runs only while that scene is loaded and shown. A scene is `loading`, then `preparing`, then `ready`, or `failed`; `useSceneStatus` gives the status.
