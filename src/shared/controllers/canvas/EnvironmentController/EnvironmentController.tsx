@@ -3,7 +3,7 @@ import React, { useLayoutEffect, useRef } from 'react';
 import type { PerspectiveCamera } from 'three';
 
 import { useResource } from '@/shared/hooks';
-import { groundMaterial, studioEnvironment } from '@/shared/resources';
+import { audioListener, groundMaterial, studioEnvironment } from '@/shared/resources';
 import { Camera, EnvironmentMap, Ground, Lights } from '@/shared/views/canvas';
 
 /**
@@ -14,6 +14,7 @@ export const EnvironmentController = () => {
 	const camera = useRef<PerspectiveCamera>(null);
 	const ground = useResource(groundMaterial);
 	const environment = useResource(studioEnvironment);
+	const listener = useResource(audioListener);
 	const getCanvasState = useThree(state => state.get);
 	const setCanvasState = useThree(state => state.set);
 
@@ -33,7 +34,7 @@ export const EnvironmentController = () => {
 
 	return (
 		<>
-			<Camera ref={camera} />
+			<Camera ref={camera} listener={listener} />
 			<Lights />
 			<Ground material={ground} />
 			<EnvironmentMap texture={environment} />

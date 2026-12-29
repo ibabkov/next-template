@@ -31,7 +31,7 @@ Every module, `shared/` or a scene, has the same layers. A scene creates only th
 | `views/canvas/`, `views/dom/` | Passive markup | Import koota, zustand, ECS code or stores; use state or effect hooks |
 | `hooks/` | View logic shared by two or more controllers | Return markup |
 | `stores/` | zustand state that no system reads | Hold anything a system reads |
-| `resources/` | Descriptions of what the resource manager owns, by kind: `models/`, `geometries/`, `materials/`, `textures/`, `environments/`, `fonts/`, `data/`. Also the material classes that views use as JSX | Import React or koota |
+| `resources/` | Descriptions of what the resource manager owns, by kind: `models/`, `geometries/`, `materials/`, `textures/`, `environments/`, `fonts/`, `data/`, `audio/`. Also the material classes that views use as JSX | Import React or koota |
 | `shaders/`, `postprocessingPasses/` | TSL node functions | Import React or koota |
 | `constants/`, `types/`, `utils/` | Plain values, type declarations, pure functions. `createResourceManager` makes the app's resource manager, which holds its state per instance | Import project state |
 | `testing/` | Test helpers and fakes | Be imported by anything but tests |
@@ -105,6 +105,8 @@ The app has one resource manager, made by `createResourceManager()` in `Applicat
 - **`keep: true`** makes a resource stay for the whole session once it is there. The helmet model has it.
 - **Preloading.** `useResourceManager().preload(resources)` starts resources ahead of time. They wait for their first holder.
 - **Data is a resource too.** A JSON file is described with `JsonLoader`. What a system needs from it crosses into the world like any other fact from outside: a controller reads the resource and calls an action, which records it in an input trait. `PaletteSyncController` of the torus scene is the example.
+- **A file is data from outside.** `JsonLoader` delivers `unknown`. A resource made from the file checks its shape and its values and throws with what is wrong, so nothing unchecked reaches a controller or the world; `readPalette` is the example. Files that three.js parses itself, such as models, images, fonts and sounds, need no check of ours, as their loaders read them as data and run nothing from them.
+- **Sound.** One `AudioListener` is a kept resource, and the camera carries it. A sound file is a resource read with `AudioLoader`. A view mounts a sound object with it, `useAudioRef` links that object to an entity through the `AudioRef` trait, and a sync system plays it; `playClickSound` of the torus scene is the example.
 
 ## Stores
 

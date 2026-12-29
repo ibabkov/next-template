@@ -1,7 +1,7 @@
 import type { Entity, World } from 'koota';
-import type { InstancedMesh, Object3D } from 'three';
+import type { Audio, InstancedMesh, Object3D } from 'three';
 
-import { InstanceRef, Object3DRef } from '@/shared/ecs/traits/refs';
+import { AudioRef, InstanceRef, Object3DRef } from '@/shared/ecs/traits/refs';
 
 export const refActions = (world: World) => ({
 	/** Links an entity to the scene object that draws it. Given null, it removes the link. */
@@ -20,5 +20,14 @@ export const refActions = (world: World) => ({
 		set.remove(InstanceRef);
 
 		if (mesh) set.add(InstanceRef(mesh));
+	},
+
+	/** Links an entity to the sound object it plays through. Given null, it removes the link. */
+	attachAudio: (entity: Entity, audio: Audio | null) => {
+		if (!world.has(entity)) return;
+
+		entity.remove(AudioRef);
+
+		if (audio) entity.add(AudioRef(audio));
 	},
 });

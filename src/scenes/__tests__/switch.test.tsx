@@ -28,7 +28,7 @@ describe('switching scenes', () => {
 		await waitUntil(() => isSceneLoaded(world, torus.SCENE_NAME));
 		await renderer.advanceFrames(2, 1 / 60);
 
-		expect(mounted.sort()).toEqual(['helmets, scene loaded: true', 'torus, scene loaded: true']);
+		expect(mounted.sort()).toEqual(['click sound, scene loaded: true', 'helmets, scene loaded: true', 'torus, scene loaded: true']);
 	});
 });
 

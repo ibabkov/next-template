@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import {
+	type Audio,
 	type BufferGeometry,
 	Color,
 	type EventDispatcher,
@@ -14,7 +15,7 @@ import {
 } from 'three';
 
 import { pipeline } from '@/scenes';
-import { TORUS_NAME, HELMETS_NAME, RING_COUNT, RING_ITEM_SCALE, RING_RADIUS, SCENE_NAME } from '@/scenes/torus/constants';
+import { CLICK_SOUND_NAME, TORUS_NAME, HELMETS_NAME, RING_COUNT, RING_ITEM_SCALE, RING_RADIUS, SCENE_NAME } from '@/scenes/torus/constants';
 import { FADE_DURATION, INSTANCE_OPACITY_ATTRIBUTE, MAX_ROTATION_X, MAX_ROTATION_Y } from '@/shared/constants';
 import { actions } from '@/shared/ecs/actions';
 import { createTestWorld, FRAME, renderScene, waitUntil } from '@/shared/testing';
@@ -115,6 +116,22 @@ describe('TorusSceneController', () => {
 		expect(tintsOf(renderer.scene.findByProps({ name: HELMETS_NAME }).instance as InstancedMesh)).toEqual(
 			Array.from({ length: RING_COUNT }, () => PALETTE[0]),
 		);
+	});
+
+	it('plays the click sound when a ring helmet is clicked', async () => {
+		const world = createTestWorld();
+		const renderer = await renderTorusScene(world);
+		const helmets = renderer.scene.findByProps({ name: HELMETS_NAME });
+		const sound = renderer.scene.findByProps({ name: CLICK_SOUND_NAME }).instance as Audio;
+
+		await renderer.advanceFrames(1, FRAME);
+
+		expect(sound.isPlaying).toBe(false);
+
+		await renderer.fireEvent(helmets, 'click', { instanceId: 2 });
+		await renderer.advanceFrames(1, FRAME);
+
+		expect(sound.isPlaying).toBe(true);
 	});
 
 	it('frees its geometries when the scene unmounts and no other scene holds them', async () => {
