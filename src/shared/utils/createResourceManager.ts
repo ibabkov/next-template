@@ -10,6 +10,8 @@ interface IEntry {
 	/** Resolves with what the resource delivers, for React's `use`. */
 	promise: Promise<unknown>;
 	holders: Set<Holder>;
+	/** Whether anybody has held it yet. A resource that was only read or preloaded waits for its first holder. */
+	wasHeld: boolean;
 }
 
 export interface IResourceManager {
@@ -18,14 +20,14 @@ export interface IResourceManager {
 	 * `onProgress` gets each finished file as a share of the files this call started; a call that starts none reports nothing.
 	 */
 	request: (holder: Holder, resources: readonly Resource<unknown>[], onProgress?: (progress: number) => void) => void;
-	/** The promise of one resource, started if need be. It does not hold the resource. */
+	/** The promise of one resource, started if need be. It does not hold the resource, which waits for its first holder. */
 	read: <Value>(resource: Resource<Value>) => Promise<Value>;
 	/**
 	 * The holder lets go of everything it holds. One step later, whatever nobody holds is freed, unless it is kept.
 	 * A holder that asks again at once therefore frees nothing, as in React's StrictMode and on a hot reload.
 	 */
 	release: (holder: Holder) => void;
-	/** Starts the resources ahead of time. They wait until a holder asks for them. */
+	/** Starts the resources ahead of time. They wait for their first holder. */
 	preload: (resources: readonly Resource<unknown>[]) => void;
 	/** Whether the resource is there or on its way. */
 	has: (resource: Resource<unknown>) => boolean;
@@ -40,15 +42,13 @@ export interface IResourceManager {
  */
 export function createResourceManager(): IResourceManager {
 	const entries = new Map<Resource<unknown>, IEntry>();
-	/** Holds what was preloaded until a real holder asks for it. */
-	const preloaded = {};
 
 	function ensure(resource: Resource<unknown>, files?: LoadingManager): IEntry {
 		const existing = entries.get(resource);
 
 		if (existing) return existing;
 
-		const entry: IEntry = { promise: start(resource, files), holders: new Set() };
+		const entry: IEntry = { promise: start(resource, files), holders: new Set(), wasHeld: false };
 
 		// Marked as handled: a failure reaches whoever reads the promise, and is no unhandled rejection before that.
 		entry.promise.catch(() => {});
@@ -63,12 +63,17 @@ export function createResourceManager(): IResourceManager {
 		const sources = resource.from.map(source => {
 			const entry = ensure(source, files);
 
-			entry.holders.add(resource);
+			hold(entry, resource);
 
 			return entry.promise;
 		});
 
 		return Promise.all(sources).then(values => resource.create(...(values as never[])));
+	}
+
+	function hold(entry: IEntry, holder: Holder) {
+		entry.holders.add(holder);
+		entry.wasHeld = true;
 	}
 
 	function free(resource: Resource<unknown>, entry: IEntry) {
@@ -83,14 +88,14 @@ export function createResourceManager(): IResourceManager {
 	}
 
 	/** Frees what nobody holds. Freeing one resource can leave what it was made from without a holder, hence the loop. */
-	function sweep(includingKept = false) {
+	function sweep(everything = false) {
 		let hasFreed = true;
 
 		while (hasFreed) {
 			hasFreed = false;
 
 			for (const [resource, entry] of entries) {
-				if (entry.holders.size > 0 || (resource.keep && !includingKept)) continue;
+				if (!everything && (entry.holders.size > 0 || resource.keep || !entry.wasHeld)) continue;
 
 				free(resource, entry);
 				hasFreed = true;
@@ -104,19 +109,14 @@ export function createResourceManager(): IResourceManager {
 			// Made only when something has to start: the loaders of this call then count their files through it.
 			const files = isNew && onProgress ? new LoadingManager(undefined, (_url, loaded, total) => onProgress(loaded / total)) : undefined;
 
-			resources.forEach(resource => {
-				const entry = ensure(resource, files);
-
-				entry.holders.add(holder);
-				entry.holders.delete(preloaded);
-			});
+			resources.forEach(resource => hold(ensure(resource, files), holder));
 		},
 		read: <Value>(resource: Resource<Value>) => ensure(resource).promise as Promise<Value>,
 		release(holder) {
 			entries.forEach(entry => entry.holders.delete(holder));
 			queueMicrotask(() => sweep());
 		},
-		preload: resources => resources.forEach(resource => ensure(resource).holders.add(preloaded)),
+		preload: resources => resources.forEach(resource => ensure(resource)),
 		has: resource => entries.has(resource),
 		dispose() {
 			entries.forEach(entry => entry.holders.clear());

@@ -3,7 +3,7 @@ import { Loader, Texture } from 'three';
 
 import { isSceneLoaded } from '@/shared/ecs/utils';
 import { createTestWorld, renderInCanvas, waitUntil } from '@/shared/testing';
-import { clearAsset, isAssetRequested, loadAsset } from '@/shared/utils';
+import { clearAsset, createResourceManager, defineResource, isAssetRequested, loadAsset } from '@/shared/utils';
 
 import { type IUseSceneOptions, type SceneAsset, useScene } from '..';
 
@@ -21,6 +21,7 @@ class TreeLoader extends Loader<Texture> {
 }
 
 const TREE: SceneAsset = [TreeLoader, TREE_URL];
+const tree = defineResource({ loader: TreeLoader, url: '/scenes/test/pine.png' });
 
 describe('useScene', () => {
 	afterEach(() => {
@@ -50,6 +51,42 @@ describe('useScene', () => {
 
 		expect(reported.at(0)).toBe(false);
 		expect(reported.at(-1)).toBe(true);
+	});
+
+	it('loads its resources before the scene, holds them while it is loaded, and lets go when it unloads', async () => {
+		const world = createTestWorld();
+		const manager = createResourceManager();
+		const renderer = await renderInCanvas(world, <TestSceneController resources={[tree]} />, manager);
+
+		await waitUntil(() => isSceneLoaded(world, 'test'));
+		manager.release('somebody else');
+		await nextTask();
+
+		expect(manager.has(tree)).toBe(true);
+
+		await renderer.unmount();
+		await nextTask();
+
+		expect(manager.has(tree)).toBe(false);
+	});
+
+	it('keeps its resources when it unloads and loads again at once, as it does in StrictMode', async () => {
+		const world = createTestWorld();
+		const manager = createResourceManager();
+		// StrictMode rehearses the effects of what is added to a tree that is mounted already, so the canvas is rendered empty first.
+		const renderer = await renderInCanvas(world, null, manager);
+
+		await renderer.update(
+			<StrictMode>
+				<TestSceneController resources={[tree]} />
+			</StrictMode>,
+		);
+		await waitUntil(() => isSceneLoaded(world, 'test'));
+		await nextTask();
+
+		expect(spawns).toHaveLength(2);
+		expect(manager.has(tree)).toBe(true);
+		expect(loads).toEqual(['/scenes/test/pine.png']);
 	});
 
 	it('disposes the instances that the scene owns when it unloads', async () => {
