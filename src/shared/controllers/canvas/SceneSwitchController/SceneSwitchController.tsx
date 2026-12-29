@@ -1,6 +1,9 @@
+import { useThree } from '@react-three/fiber';
+import { useQuery } from 'koota/react';
 import React, { Suspense, useEffect, useRef } from 'react';
 
-import { useResourceManager } from '@/shared/hooks';
+import { Scene } from '@/shared/ecs/traits/state';
+import { useRenderer, useResourceManager } from '@/shared/hooks';
 import { selectActiveScene, useAppStore } from '@/shared/stores';
 import type { SceneList } from '@/shared/types';
 
@@ -44,16 +47,38 @@ export const SceneSwitchController = (props: ISceneSwitchControllerProps) => {
 	);
 };
 
-/** Mounts together with the scene beside it, so the scene is recorded as ready exactly while it is on screen. */
+/**
+ * Records the scene as ready, which takes the loader screen away, once the scene is loaded and the renderer has
+ * prepared its objects for drawing: compiled their shaders and uploaded what they need. Without that wait the scene
+ * would be shown a few frames early, with its objects appearing one after another.
+ */
 const SceneReadyMark = (props: { scene: string }) => {
 	const { scene } = props;
 	const markSceneReady = useAppStore(state => state.markSceneReady);
+	const isLoaded = useQuery(Scene).some(entity => entity.get(Scene)?.name === scene);
+	const renderer = useRenderer();
+	const sceneGraph = useThree(state => state.scene);
+	const camera = useThree(state => state.camera);
 
 	useEffect(() => {
-		markSceneReady(scene);
+		if (!isLoaded) return;
 
-		return () => markSceneReady(null);
-	}, [scene, markSceneReady]);
+		let isCurrent = true;
+		// A renderer without this step, such as the one of the tests, has nothing to prepare.
+		const prepared = renderer.compileAsync?.(sceneGraph, camera) ?? Promise.resolve();
+
+		// A failure to prepare must not keep the loader up for ever: the scene is shown as it is.
+		void prepared
+			.catch(() => {})
+			.then(() => {
+				if (isCurrent) markSceneReady(scene);
+			});
+
+		return () => {
+			isCurrent = false;
+			markSceneReady(null);
+		};
+	}, [isLoaded, scene, renderer, sceneGraph, camera, markSceneReady]);
 
 	return null;
 };
