@@ -42,7 +42,7 @@ npm run update         # npm-check-updates (targets latest, see .ncurc.json)
 
 - **Module** - `src/shared/`, or one scene in `src/scenes/<name>/`. Every module has the same layers.
 - **Layer** - A folder of a module with one job, such as `ecs/traits/state/` or `controllers/canvas/`. Lint decides what each layer may import and call.
-- **Scene** - A scene entity plus every entity spawned through it. In React, a `<Name>SceneController` that calls `useScene`.
+- **Scene** - A scene entity plus every entity spawned through it. In React, a `<Name>SceneController` that calls `useScene` and renders its contents once that returns `true`.
 - **Trait** - koota data on an entity, in one of four folders: `input/`, `events/`, `refs/`, `state/`.
 - **Prefab** - `spawn<Name>`: the one definition of an entity kind, and the only code that calls `spawn`.
 - **Action** - The only way React changes the world. It records input, events and refs, and runs no logic.

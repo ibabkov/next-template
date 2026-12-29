@@ -51,7 +51,9 @@ A scene is a controller. React's mount and unmount is its lifecycle.
 ```tsx
 // scenes/helmet/controllers/canvas/HelmetSceneController/HelmetSceneController.tsx
 export const HelmetSceneController = () => {
-	useScene(SCENE_NAME, spawnHelmetScene, { assets: [[GLTFLoader, HELMET_MODEL_URL]] });
+	const isLoaded = useScene(SCENE_NAME, spawnHelmetScene, { assets: [[GLTFLoader, HELMET_MODEL_URL]] });
+
+	if (!isLoaded) return null;
 
 	return (
 		<>
@@ -79,6 +81,7 @@ export function spawnHelmetScene(scene: Scene) {
 ```
 
 - **Load and unload:** `useScene` loads the scene's files, then calls `loadScene`, which spawns the scene entity and runs the scene prefab. On unmount it calls `unloadScene`, which destroys the scene entity and everything spawned through it.
+- **Contents wait for the scene:** `useScene` returns whether the scene is loaded, and the scene controller renders its contents only then. When one scene replaces another in one commit, the next scene renders while the entities of the previous one are still in the world. A controller's query, such as `useQueryFirst(IsTorus)`, would find one of them and mount a mesh for it.
 - **Scoped spawn:** a prefab spawns through the `scene` it receives, which adds the `InScene` relation. There is no other way to spawn inside a scene, so nothing is left behind.
 - **Options of `useScene`:** both are optional. `assets` lists every file the scene needs, as `[Loader, url]` pairs; a scene with no files leaves it out. `owns` lists what only this scene uses: its folders of exported instances and its files under `public/scenes/<name>/`, as in `owns: [geometries, materials, [GLTFLoader, TREE_MODEL_URL]]`. On unload the instances are disposed, and each file is disposed and forgotten.
 - **Scene systems:** wrapped with `sceneSystem(SCENE_NAME)` and exported by stage from the scene's `index.ts`. They are in the pipeline from the start and run only while the scene is loaded.

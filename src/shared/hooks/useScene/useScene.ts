@@ -1,7 +1,8 @@
-import { useActions } from 'koota/react';
+import { useActions, useQuery } from 'koota/react';
 import { useEffect, useEffectEvent } from 'react';
 
 import { actions } from '@/shared/ecs/actions';
+import { Scene } from '@/shared/ecs/traits/state';
 import { useAppStore } from '@/shared/stores';
 import type { ScenePrefab } from '@/shared/types';
 import { keepAsset, releaseAsset } from '@/shared/utils';
@@ -31,6 +32,9 @@ export interface IUseSceneOptions {
 /**
  * Makes the calling controller a scene. Its files are loaded first; then its entities are spawned when the controller
  * mounts and destroyed when it unmounts. Pass module-level values, so the scene is not reloaded on a re-render.
+ *
+ * Returns whether the scene is loaded. The controller renders the scene's contents only then: until its own
+ * entities exist, the world may still hold those of a scene that is unloading, and a query would find them.
  */
 export function useScene(name: string, spawnContents: ScenePrefab, options: IUseSceneOptions = {}) {
 	const { assets = [], owns = [] } = options;
@@ -64,6 +68,8 @@ export function useScene(name: string, spawnContents: ScenePrefab, options: IUse
 
 	// After the effect above, so that it counts what is left once the scene has unloaded.
 	useLeakReport(name);
+
+	return useQuery(Scene).some(scene => scene.get(Scene)?.name === name);
 }
 
 /** A file is named as it is in `assets`, by its loader class and its URL; a folder of instances is an object. */

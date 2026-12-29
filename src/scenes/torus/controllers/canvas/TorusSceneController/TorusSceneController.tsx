@@ -11,7 +11,9 @@ import { TorusController } from '../TorusController';
 
 /** The torus scene: a torus ringed by instanced helmets. */
 export const TorusSceneController = () => {
-	useScene(SCENE_NAME, spawnTorusScene, { assets: [[GLTFLoader, HELMET_MODEL_URL]] });
+	const isLoaded = useScene(SCENE_NAME, spawnTorusScene, { assets: [[GLTFLoader, HELMET_MODEL_URL]] });
+
+	if (!isLoaded) return null;
 
 	return (
 		<>

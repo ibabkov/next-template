@@ -10,6 +10,7 @@ import { type IUseSceneOptions, type SceneAsset, useScene } from '..';
 const TREE_URL = '/scenes/test/tree.png';
 const loads: string[] = [];
 const spawns: string[] = [];
+const reported: boolean[] = [];
 
 /** A loader that fetches nothing: it records each load and delivers a texture of its own. */
 class TreeLoader extends Loader<Texture> {
@@ -25,6 +26,7 @@ describe('useScene', () => {
 	afterEach(() => {
 		loads.length = 0;
 		spawns.length = 0;
+		reported.length = 0;
 		clearAsset(TreeLoader, TREE_URL);
 	});
 
@@ -37,6 +39,17 @@ describe('useScene', () => {
 		await renderer.unmount();
 
 		expect(isSceneLoaded(world, 'test')).toBe(false);
+	});
+
+	it('tells its controller that the scene is loaded only once its own entities exist', async () => {
+		const world = createTestWorld();
+
+		// Another scene is in the world already, as it is for a moment when one scene replaces another.
+		await renderInCanvas(world, <OtherSceneController />);
+		await renderInCanvas(world, <TestSceneController />);
+
+		expect(reported.at(0)).toBe(false);
+		expect(reported.at(-1)).toBe(true);
 	});
 
 	it('disposes the instances that the scene owns when it unloads', async () => {
@@ -107,10 +120,18 @@ describe('useScene', () => {
 });
 
 function TestSceneController(props: IUseSceneOptions) {
-	useScene('test', recordSpawn, props);
+	reported.push(useScene('test', recordSpawn, props));
 
 	return null;
 }
+
+function OtherSceneController() {
+	useScene('other', spawnNothing);
+
+	return null;
+}
+
+function spawnNothing() {}
 
 function recordSpawn() {
 	spawns.push('test');

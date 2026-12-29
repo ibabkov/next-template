@@ -38,7 +38,7 @@ The demo's scenes are the model: `src/scenes/helmet/` and `src/scenes/torus/`.
 
 1. `constants/scene.ts`: export `SCENE_NAME` and `SCENE_ROUTE`. Re-export them from `constants/index.ts`.
 2. `ecs/prefabs/spawn<Name>Scene.ts`: a function that takes `scene: Scene`, from `@/shared/types`, and spawns the scene's entities through it, with shared or scene prefabs.
-3. `controllers/canvas/<Name>SceneController/`: call `useScene(SCENE_NAME, spawn<Name>Scene)` and return the scene's controllers. A scene that needs files passes them as a third argument, `{ assets: [[GLTFLoader, HELMET_MODEL_URL]] }`.
+3. `controllers/canvas/<Name>SceneController/`: call `useScene(SCENE_NAME, spawn<Name>Scene)`, return `null` until it returns `true`, and return the scene's controllers from then on. A scene that needs files passes them as a third argument, `{ assets: [[GLTFLoader, HELMET_MODEL_URL]] }`.
 4. `index.ts`: export `SCENE_NAME`, `SCENE_ROUTE` and `systems`, typed `SceneStageSystems` from `@/shared/types`: the scene's stage lists, or `{}` when it has none.
 5. `src/scenes/index.ts`: add the scene to `scenes`, with a lazy import of its scene controller, to `routes`, and to `createPipeline([...])`. In that list, the order of the scenes is the order their systems run in within a stage.
 6. `src/app/<route>/page.tsx`: render `<SceneRequestController scene={SCENE_NAME} />`, with `SCENE_NAME` imported from `@/scenes/<name>/constants`. A route may import a scene's constants and nothing else of it.
