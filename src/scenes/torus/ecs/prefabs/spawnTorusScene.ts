@@ -5,7 +5,9 @@ import { IsHelmet } from '@/shared/ecs/traits/state';
 import type { Scene } from '@/shared/types';
 import { pointOnRing } from '@/shared/utils';
 
-/** Spawns everything the torus scene consists of: a torus ringed by instanced helmets, each of which can be tinted. */
+import { spawnScreen } from './spawnScreen';
+
+/** Spawns everything the torus scene consists of: a torus ringed by instanced helmets, each of which can be tinted, and a screen behind them. */
 export function spawnTorusScene(scene: Scene) {
 	spawnTorus(scene);
 
@@ -17,4 +19,6 @@ export function spawnTorusScene(scene: Scene) {
 
 		spawnHelmet(scene, { instanceOf: ring, index, position, scale: RING_ITEM_SCALE }).add(Color, PaletteIndex);
 	}
+
+	spawnScreen(scene);
 }

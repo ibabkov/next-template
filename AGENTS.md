@@ -81,13 +81,13 @@ A store value that must affect the world crosses over in one place: a sync contr
 
 ### One frame, five stages
 
-| Stage        | Job                                                  | Shared systems                                                                         |
-| ------------ | ---------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `time`       | Writes `Time`. Every other system reads time from it | `updateTime`                                                                           |
-| `input`      | Turns recorded input into what simulation reads      | `normalizePointer`                                                                     |
-| `simulation` | Reads input, events and state; writes state          | `rotateFromPointer`, `fadeOnVisibilityChange`, `advanceTweens`, `advanceAnimations`    |
-| `sync`       | Copies changed state to three.js                     | `syncObject3D`, `syncInstances`, `syncOpacity`, `syncInstanceOpacity`, `syncAnimation` |
-| `cleanup`    | Destroys the events of the frame                     | `destroyEvents`                                                                        |
+| Stage        | Job                                                  | Shared systems                                                                                      |
+| ------------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `time`       | Writes `Time`. Every other system reads time from it | `updateTime`                                                                                        |
+| `input`      | Turns recorded input into what simulation reads      | `normalizePointer`                                                                                  |
+| `simulation` | Reads input, events and state; writes state          | `rotateFromPointer`, `fadeOnVisibilityChange`, `advanceTweens`, `advanceAnimations`                 |
+| `sync`       | Copies changed state to three.js                     | `syncObject3D`, `syncInstances`, `syncOpacity`, `syncInstanceOpacity`, `syncAnimation`, `syncVideo` |
+| `cleanup`    | Destroys the events of the frame                     | `destroyEvents`                                                                                     |
 
 - A stage folder exports its ordered list from `index.ts`. `src/scenes/index.ts` assembles the one pipeline: shared systems first, then each scene's.
 - A scene's system is wrapped with `sceneSystem(SCENE_NAME)`, so it runs only while that scene is loaded.
@@ -95,7 +95,7 @@ A store value that must affect the world crosses over in one place: a sync contr
 
 ### Frames are drawn on demand
 
-An idle scene draws nothing. Every action requests a frame, and a system requests one with `requestFrame(world)` for as long as it has work left: a running tween, an open throttle window, a playing animation clip. A scene with a clip that repeats is therefore never idle.
+An idle scene draws nothing. Every action requests a frame, and a system requests one with `requestFrame(world)` for as long as it has work left: a running tween, an open throttle window, a playing animation clip or video. A scene with a clip or a video that repeats is therefore never idle.
 
 ### Every GPU object has one owner
 
@@ -137,7 +137,7 @@ src/
 │   ├── views/                # canvas/ and dom/
 │   ├── hooks/                # view logic shared by controllers
 │   ├── stores/               # one folder per zustand store
-│   ├── resources/            # descriptions of what the resource manager owns: models/ geometries/ materials/ textures/ environments/ fonts/ data/ audio/
+│   ├── resources/            # descriptions of what the resource manager owns: models/ geometries/ materials/ textures/ environments/ fonts/ data/ audio/ videos/
 │   ├── shaders/ postprocessingPasses/                          # TSL node functions
 │   ├── constants/ types/ utils/                                # importable from every layer
 │   └── testing/              # test helpers and fakes, imported only by tests

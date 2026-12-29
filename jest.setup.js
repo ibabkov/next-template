@@ -35,3 +35,21 @@ globalThis.AudioContext = class {
 		return Promise.resolve(buffer);
 	}
 };
+
+// jsdom neither loads nor plays media. A video counts as loaded as soon as it is asked to load, and as playing once it is played.
+Object.defineProperty(HTMLMediaElement.prototype, 'paused', {
+	get() {
+		return !this.isPlayingInTest;
+	},
+});
+HTMLMediaElement.prototype.load = function () {
+	if (this.getAttribute('src')) queueMicrotask(() => this.dispatchEvent(new Event('loadeddata')));
+};
+HTMLMediaElement.prototype.play = function () {
+	this.isPlayingInTest = true;
+
+	return Promise.resolve();
+};
+HTMLMediaElement.prototype.pause = function () {
+	this.isPlayingInTest = false;
+};

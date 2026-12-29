@@ -10,12 +10,22 @@ import {
 	type Material,
 	Matrix4,
 	type Mesh,
+	type MeshBasicMaterial,
 	Quaternion,
 	Vector3,
 } from 'three';
 
 import { pipeline } from '@/scenes';
-import { CLICK_SOUND_NAME, TORUS_NAME, HELMETS_NAME, RING_COUNT, RING_ITEM_SCALE, RING_RADIUS, SCENE_NAME } from '@/scenes/torus/constants';
+import {
+	CLICK_SOUND_NAME,
+	SCREEN_NAME,
+	TORUS_NAME,
+	HELMETS_NAME,
+	RING_COUNT,
+	RING_ITEM_SCALE,
+	RING_RADIUS,
+	SCENE_NAME,
+} from '@/scenes/torus/constants';
 import { FADE_DURATION, INSTANCE_OPACITY_ATTRIBUTE, MAX_ROTATION_X, MAX_ROTATION_Y } from '@/shared/constants';
 import { actions } from '@/shared/ecs/actions';
 import { createTestWorld, FRAME, renderScene, waitUntil } from '@/shared/testing';
@@ -132,6 +142,25 @@ describe('TorusSceneController', () => {
 		await renderer.advanceFrames(1, FRAME);
 
 		expect(sound.isPlaying).toBe(true);
+	});
+
+	it('plays the film on its screen while the scene is loaded, and stops it when the scene unmounts', async () => {
+		const world = createTestWorld();
+		const renderer = await renderTorusScene(world);
+
+		await waitUntil(() => renderer.scene.findAllByProps({ name: SCREEN_NAME }).length === 1);
+
+		const screen = renderer.scene.findByProps({ name: SCREEN_NAME }).instance as Mesh<BufferGeometry, MeshBasicMaterial>;
+		const film = screen.material.map!.image as HTMLVideoElement;
+
+		await renderer.advanceFrames(2, FRAME);
+
+		expect(film.paused).toBe(false);
+
+		await renderer.update(null);
+		await waitUntil(() => film.paused);
+
+		expect(film.getAttribute('src')).toBeNull();
 	});
 
 	it('frees its geometries when the scene unmounts and no other scene holds them', async () => {

@@ -8,3 +8,4 @@ export * from './isDesktop';
 export * from './isRenderingSupported';
 export * from './JsonLoader';
 export * from './pointOnRing';
+export * from './VideoLoader';

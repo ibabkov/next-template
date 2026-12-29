@@ -83,6 +83,20 @@ describe('disposeAsset', () => {
 		expect(disposed).toEqual(['geometry']);
 	});
 
+	it('stops a video and makes it let go of its file', () => {
+		const calls: string[] = [];
+		const video = {
+			src: '/film.mp4',
+			pause: () => calls.push('pause'),
+			removeAttribute: (name: string) => calls.push(`remove ${name}`),
+			load: () => calls.push('load'),
+		};
+
+		disposeAsset(video);
+
+		expect(calls).toEqual(['pause', 'remove src', 'load']);
+	});
+
 	it('leaves alone a file that holds nothing on the GPU', () => {
 		expect(() => [{ url: '/data.json' }, 'text', null, undefined].forEach(disposeAsset)).not.toThrow();
 	});

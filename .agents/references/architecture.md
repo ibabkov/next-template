@@ -31,7 +31,7 @@ Every module, `shared/` or a scene, has the same layers. A scene creates only th
 | `views/canvas/`, `views/dom/` | Passive markup | Import koota, zustand, ECS code or stores; use state or effect hooks |
 | `hooks/` | View logic shared by two or more controllers | Return markup |
 | `stores/` | zustand state that no system reads | Hold anything a system reads |
-| `resources/` | Descriptions of what the resource manager owns, by kind: `models/`, `geometries/`, `materials/`, `textures/`, `environments/`, `fonts/`, `data/`, `audio/`. Also the material classes that views use as JSX | Import React or koota |
+| `resources/` | Descriptions of what the resource manager owns, by kind: `models/`, `geometries/`, `materials/`, `textures/`, `environments/`, `fonts/`, `data/`, `audio/`, `videos/`. Also the material classes that views use as JSX | Import React or koota |
 | `shaders/`, `postprocessingPasses/` | TSL node functions | Import React or koota |
 | `constants/`, `types/`, `utils/` | Plain values, type declarations, pure functions. `createResourceManager` makes the app's resource manager, which holds its state per instance | Import project state |
 | `testing/` | Test helpers and fakes | Be imported by anything but tests |
@@ -108,6 +108,7 @@ The app has one resource manager, made by `createResourceManager()` in `Applicat
 - **A file is data from outside.** `JsonLoader` delivers `unknown`. A resource made from the file checks its shape and its values and throws with what is wrong, so nothing unchecked reaches a controller or the world; `readPalette` is the example. Files that three.js parses itself, such as models, images, fonts and sounds, need no check of ours, as their loaders read them as data and run nothing from them.
 - **Sound.** One `AudioListener` is a kept resource, and the camera carries it. A sound file is a resource read with `AudioLoader`. A view mounts a sound object with it, `useAudioRef` links that object to an entity through the `AudioRef` trait, and a sync system plays it; `playClickSound` of the torus scene is the example.
 - **Animation.** An entity with the `Animation` trait plays a clip by name. `advanceAnimations` moves its time on, and `syncAnimation` poses the object through a three.js mixer that `useAnimationRef` links to the entity. A rigged model is drawn as the file's own scene, with `<primitive>`, because a skeleton and the mesh it moves belong together. The fox of the helmet scene is the example.
+- **Video.** `VideoLoader` delivers a silent, repeating video element as a resource, and a `VideoTexture` is a resource made from it. A controller links the video to an entity with `useVideoRef`, and `syncVideo` keeps it playing and keeps frames coming. Freeing the video stops it. The screen of the torus scene is the example.
 
 ## Stores
 

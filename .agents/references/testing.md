@@ -86,6 +86,7 @@ Lint enforces these in `eslint/tests.js`:
 
 - After writing a test, break the behaviour once and watch the test fail. A test that cannot fail checks nothing.
 - No test downloads a model or a font: `jest.config.js` maps three.js's glTF and font loaders to the fakes in `shared/testing/`. The model is a box that reports seven files and has one clip, which lifts the box; in the font every character is a square.
+- jsdom neither loads nor plays media: `jest.setup.js` makes a video count as loaded when it is asked to load and as playing once it is played. A test checks `paused` on the video.
 - jsdom has no Web Audio: `jest.setup.js` gives it a stand-in, so three.js can build sound objects. A test checks `isPlaying` on the sound object.
 - No test reaches the network: `jest.network.js` answers `fetch` with the file of that path under `public/`, which is how a JSON or a sound resource loads in a test.
 - `renderInCanvas` gives each render a resource manager of its own, so nothing loaded outlives a test. A test that renders twice and wants one cache passes its own manager as the third argument.

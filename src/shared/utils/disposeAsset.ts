@@ -9,7 +9,7 @@ interface IDrawable extends Object3D {
 
 /**
  * Frees what a loaded file holds on the GPU. The file may be one texture, geometry or material, an object with
- * children, or a file that keeps its objects in scenes, as a glTF does. Of every object in it, the geometry,
+ * children, a video, or a file that keeps its objects in scenes, as a glTF does. Of every object in it, the geometry,
  * the materials with their textures and the skeleton are disposed, and then the object itself.
  *
  * An image bitmap behind a texture is closed as well: three.js leaves that to the app, and a bitmap keeps its memory
@@ -20,9 +20,17 @@ export function disposeAsset(asset: unknown) {
 	else if (has<Material>(asset, 'isMaterial')) disposeMaterial(asset);
 	else if (has<Texture>(asset, 'isTexture')) disposeTexture(asset);
 	else if (has<{ dispose: () => void }>(asset, 'dispose')) asset.dispose();
+	else if (has<HTMLMediaElement>(asset, 'pause')) stopMedia(asset);
 	// A glTF keeps its objects in `scenes`; some other formats have one `scene`.
 	else if (has<{ scenes: unknown[] }>(asset, 'scenes')) asset.scenes.forEach(disposeAsset);
 	else if (has<{ scene: unknown }>(asset, 'scene')) disposeAsset(asset.scene);
+}
+
+/** A video or a sound element is stopped and told to let go of its file, which is how a browser frees one. */
+function stopMedia(media: HTMLMediaElement) {
+	media.pause();
+	media.removeAttribute('src');
+	media.load();
 }
 
 function disposeObject(object: IDrawable) {

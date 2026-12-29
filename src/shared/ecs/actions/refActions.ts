@@ -1,7 +1,7 @@
 import type { Entity, World } from 'koota';
 import type { Audio, InstancedMesh, Object3D } from 'three';
 
-import { AnimationRef, AudioRef, type IAnimationPlayer, InstanceRef, Object3DRef } from '@/shared/ecs/traits/refs';
+import { AnimationRef, AudioRef, type IAnimationPlayer, InstanceRef, Object3DRef, VideoRef } from '@/shared/ecs/traits/refs';
 
 export const refActions = (world: World) => ({
 	/** Links an entity to the scene object that draws it. Given null, it removes the link. */
@@ -38,5 +38,14 @@ export const refActions = (world: World) => ({
 		entity.remove(AnimationRef);
 
 		if (player) entity.add(AnimationRef(player));
+	},
+
+	/** Links an entity to the video it shows. Given null, it removes the link. */
+	attachVideo: (entity: Entity, video: HTMLVideoElement | null) => {
+		if (!world.has(entity)) return;
+
+		entity.remove(VideoRef);
+
+		if (video) entity.add(VideoRef(video));
 	},
 });
