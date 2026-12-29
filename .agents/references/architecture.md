@@ -107,6 +107,7 @@ The app has one resource manager, made by `createResourceManager()` in `Applicat
 - **Data is a resource too.** A JSON file is described with `JsonLoader`. What a system needs from it crosses into the world like any other fact from outside: a controller reads the resource and calls an action, which records it in an input trait. `PaletteSyncController` of the torus scene is the example.
 - **A file is data from outside.** `JsonLoader` delivers `unknown`. A resource made from the file checks its shape and its values and throws with what is wrong, so nothing unchecked reaches a controller or the world; `readPalette` is the example. Files that three.js parses itself, such as models, images, fonts and sounds, need no check of ours, as their loaders read them as data and run nothing from them.
 - **Sound.** One `AudioListener` is a kept resource, and the camera carries it. A sound file is a resource read with `AudioLoader`. A view mounts a sound object with it, `useAudioRef` links that object to an entity through the `AudioRef` trait, and a sync system plays it; `playClickSound` of the torus scene is the example.
+- **Animation.** An entity with the `Animation` trait plays a clip by name. `advanceAnimations` moves its time on, and `syncAnimation` poses the object through a three.js mixer that `useAnimationRef` links to the entity. A rigged model is drawn as the file's own scene, with `<primitive>`, because a skeleton and the mesh it moves belong together. The fox of the helmet scene is the example.
 
 ## Stores
 

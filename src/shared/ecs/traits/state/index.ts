@@ -1,3 +1,4 @@
+export * from './Animation';
 export * from './FadeThrottle';
 export * from './FollowsPointer';
 export * from './InScene';

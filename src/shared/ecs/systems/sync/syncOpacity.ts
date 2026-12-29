@@ -15,9 +15,10 @@ const changes = [Added(Object3DRef), Changed(Opacity)];
  */
 export function syncOpacity(world: World) {
 	for (const change of changes) {
-		world.query(Object3DRef, Opacity, change).readEach(([object, opacity]) => {
-			// koota 0.6 fills a tracking query, the first time it runs, without checking the required traits.
-			if (!object) return;
+		world.query(Object3DRef, Opacity, change).readEach(([object, opacity], entity) => {
+			// koota 0.6 fills a tracking query, the first time it runs, without checking the required traits:
+			// an entity without an object, or one that never fades, such as the fox, can turn up here once.
+			if (!object || !entity.has(Opacity)) return;
 
 			const mesh = object as Mesh<BufferGeometry, Material>;
 

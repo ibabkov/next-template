@@ -1,3 +1,4 @@
+export * from './useAnimationRef';
 export * from './useAudioRef';
 export * from './useInstancesRef';
 export * from './useObject3DRef';

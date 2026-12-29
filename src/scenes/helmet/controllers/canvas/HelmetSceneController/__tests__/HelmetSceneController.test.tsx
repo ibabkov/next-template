@@ -11,10 +11,19 @@ import {
 } from 'three';
 
 import { pipeline } from '@/scenes';
-import { HELMET_NAME, TITLE_NAME, TORI_NAME, RING_COUNT, RING_ITEM_SCALE, RING_RADIUS, SCENE_NAME } from '@/scenes/helmet/constants';
+import {
+	FOX_NAME,
+	HELMET_NAME,
+	TITLE_NAME,
+	TORI_NAME,
+	RING_COUNT,
+	RING_ITEM_SCALE,
+	RING_RADIUS,
+	SCENE_NAME,
+} from '@/scenes/helmet/constants';
 import { FADE_DURATION, INSTANCE_OPACITY_ATTRIBUTE, MAX_ROTATION_X, MAX_ROTATION_Y } from '@/shared/constants';
 import { actions } from '@/shared/ecs/actions';
-import { createTestWorld, FRAME, renderScene, waitUntil } from '@/shared/testing';
+import { createTestWorld, FAKE_MESH_NAME, FRAME, renderScene, waitUntil } from '@/shared/testing';
 
 import { HelmetSceneController } from '..';
 
@@ -93,6 +102,24 @@ describe('HelmetSceneController', () => {
 		await waitUntil(() => disposals.every(disposal => disposal.count > 0));
 
 		expect(disposals.map(disposal => disposal.count)).toEqual([1, 1]);
+	});
+
+	it("plays the fox's clip for as long as the scene is loaded", async () => {
+		const world = createTestWorld();
+		const renderer = await renderHelmetScene(world);
+
+		await waitUntil(() => renderer.scene.findAllByProps({ name: FOX_NAME }).length === 1);
+
+		const body = renderer.scene.findByProps({ name: FOX_NAME }).instance.getObjectByName(FAKE_MESH_NAME)!;
+
+		// The fake model's clip lifts its box by one unit over one second, and repeats.
+		await renderer.advanceFrames(30, FRAME);
+
+		expect(body.position.y).toBeCloseTo(0.5, 1);
+
+		await renderer.advanceFrames(45, FRAME);
+
+		expect(body.position.y).toBeCloseTo(0.25, 1);
 	});
 
 	it('shows its title, and frees the letters when the scene unmounts', async () => {

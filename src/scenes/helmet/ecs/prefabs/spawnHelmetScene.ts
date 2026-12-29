@@ -4,7 +4,9 @@ import { IsTorus } from '@/shared/ecs/traits/state';
 import type { Scene } from '@/shared/types';
 import { pointOnRing } from '@/shared/utils';
 
-/** Spawns everything the helmet scene consists of: a helmet ringed by instanced tori. */
+import { spawnFox } from './spawnFox';
+
+/** Spawns everything the helmet scene consists of: a helmet ringed by instanced tori, and a fox beside them. */
 export function spawnHelmetScene(scene: Scene) {
 	spawnHelmet(scene);
 
@@ -16,4 +18,6 @@ export function spawnHelmetScene(scene: Scene) {
 
 		spawnTorus(scene, { instanceOf: ring, index, position, scale: RING_ITEM_SCALE });
 	}
+
+	spawnFox(scene);
 }

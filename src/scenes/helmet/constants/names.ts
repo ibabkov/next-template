@@ -2,3 +2,4 @@
 export const HELMET_NAME = 'helmet';
 export const TORI_NAME = 'tori';
 export const TITLE_NAME = 'title';
+export const FOX_NAME = 'fox';
