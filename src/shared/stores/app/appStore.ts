@@ -4,8 +4,10 @@ import { createStore } from 'zustand/vanilla';
 export interface IAppState {
 	/** The scene a route or a controller asked for, by name; null while none is asked for. */
 	activeScene: string | null;
-	/** The scene that is on screen. While it is not the requested one, the loader shows. */
-	readyScene: string | null;
+	/** The scene whose files could not be loaded, until it is tried again or another scene is asked for. */
+	failedScene: string | null;
+	/** Counts the tries to load a scene. A new number mounts the scene afresh. */
+	sceneAttempt: number;
 	/** The loaded share of the requested scene's files, from 0 to 1; null while it is not known. */
 	loadingProgress: number | null;
 	/** What scenes left behind when they unloaded. Filled in development only, for the dev HUD. */
@@ -17,8 +19,10 @@ export interface IAppActions {
 	requestScene: (name: string) => void;
 	/** Withdraws the request for a scene. A newer request for another scene stays. */
 	releaseScene: (name: string) => void;
-	/** Records which scene is on screen; null once it has left. */
-	markSceneReady: (name: string | null) => void;
+	/** Records that a scene's files could not be loaded. */
+	failScene: (name: string) => void;
+	/** Tries the failed scene again. */
+	retryScene: () => void;
 	/** Records the loaded share of a scene's files. A scene that is no longer the requested one is ignored. */
 	setLoadingProgress: (scene: string, progress: number) => void;
 	addLeakWarnings: (warnings: string[]) => void;
@@ -32,12 +36,14 @@ export const createAppStore = () => {
 		devtools(
 			set => ({
 				activeScene: null,
-				readyScene: null,
+				failedScene: null,
+				sceneAttempt: 0,
 				loadingProgress: null,
 				leakWarnings: [],
-				requestScene: name => set({ activeScene: name, loadingProgress: null }, undefined, 'requestScene'),
+				requestScene: name => set({ activeScene: name, loadingProgress: null, failedScene: null }, undefined, 'requestScene'),
 				releaseScene: name => set(state => (state.activeScene === name ? { activeScene: null } : state), undefined, 'releaseScene'),
-				markSceneReady: name => set({ readyScene: name }, undefined, 'markSceneReady'),
+				failScene: name => set({ failedScene: name, loadingProgress: null }, undefined, 'failScene'),
+				retryScene: () => set(state => ({ failedScene: null, sceneAttempt: state.sceneAttempt + 1 }), undefined, 'retryScene'),
 				setLoadingProgress: (scene, progress) =>
 					set(state => (state.activeScene === scene ? { loadingProgress: progress } : state), undefined, 'setLoadingProgress'),
 				addLeakWarnings: warnings =>

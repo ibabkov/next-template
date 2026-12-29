@@ -90,7 +90,7 @@ A store value that must affect the world crosses over in one place: a sync contr
 | `cleanup`    | Destroys the events of the frame                     | `destroyEvents`                                                                                     |
 
 - A stage folder exports its ordered list from `index.ts`. `src/scenes/index.ts` assembles the one pipeline: shared systems first, then each scene's.
-- A scene's system is wrapped with `sceneSystem(SCENE_NAME)`, so it runs only while that scene is loaded.
+- A scene's system is wrapped with `sceneSystem(SCENE_NAME)`, so it runs only while that scene is loaded and shown. A scene is `loading`, then `preparing`, then `ready`, or `failed`; `useSceneStatus` gives the status.
 - Simulation never knows how an entity is drawn. Only sync systems import `traits/refs/`.
 
 ### Frames are drawn on demand

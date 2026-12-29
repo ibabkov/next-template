@@ -1,17 +1,31 @@
+import ReactThreeTestRenderer from '@react-three/test-renderer';
 import React from 'react';
+import { Loader } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { SceneRequestController } from '@/shared/controllers/dom';
 import { isSceneLoaded } from '@/shared/ecs/utils';
-import { useScene } from '@/shared/hooks';
-import { selectIsSceneLoading, selectLoadingProgress, useAppStore } from '@/shared/stores';
-import { createTestWorld, FAKE_MODEL_FILES, holdFakeModels, renderInCanvas, waitUntil } from '@/shared/testing';
+import { useScene, useSceneStatus } from '@/shared/hooks';
+import { selectLoadingProgress, useAppStore } from '@/shared/stores';
+import type { SceneStatus } from '@/shared/types';
+import { afterTest, createTestWorld, FAKE_MODEL_FILES, holdFakeModels, renderInCanvas, waitUntil } from '@/shared/testing';
 import { createResourceManager, defineResource } from '@/shared/utils';
 
 import { SceneSwitchController } from '..';
 
 const model = defineResource({ loader: GLTFLoader, url: '/model.gltf' });
-const scenes = { instant: InstantSceneController, slow: SlowSceneController, sharing: SharingSceneController };
+const attempts: string[] = [];
+
+/** A loader whose file cannot be loaded the first time it is asked for, and can from then on. */
+class FlakyLoader extends Loader<string> {
+	load(url: string, onLoad: (data: string) => void, _onProgress?: unknown, onError?: (error: unknown) => void) {
+		attempts.push(url);
+		queueMicrotask(() => (attempts.length === 1 ? onError?.(new Error(`Could not load ${url}`)) : onLoad(url)));
+	}
+}
+
+const flakyFile = defineResource({ loader: FlakyLoader, url: '/flaky.bin' });
+const scenes = { instant: InstantSceneController, slow: SlowSceneController, sharing: SharingSceneController, flaky: FlakySceneController };
 
 describe('SceneSwitchController', () => {
 	it('shows the loader, with the loaded share, until the files of the scene are loaded', async () => {
@@ -128,6 +142,36 @@ describe('SceneSwitchController', () => {
 
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);
 	});
+
+	it('records a scene whose file cannot be loaded as failed, and loads it when it is tried again', async () => {
+		const world = createTestWorld();
+		const { seen, StoreProbe } = createStoreProbe();
+		const errors = silenceErrors();
+
+		await renderInCanvas(world, withScene('flaky', <StoreProbe />));
+		await waitUntil(() => seen.at(-1)?.status === 'failed');
+
+		expect(isSceneLoaded(world, 'flaky')).toBe(false);
+		expect(errors.mock.calls.length).toBeGreaterThan(0);
+
+		await ReactThreeTestRenderer.act(async () => seen.at(-1)?.retryScene());
+		await waitUntil(() => seen.at(-1)?.status === 'ready');
+
+		expect(isSceneLoaded(world, 'flaky')).toBe(true);
+		expect(attempts).toEqual(['/flaky.bin', '/flaky.bin']);
+	});
+
+	it('goes from loading through preparing to ready', async () => {
+		const world = createTestWorld();
+		const { seen, StoreProbe } = createStoreProbe();
+
+		await renderInCanvas(world, withScene('slow', <StoreProbe />));
+		await waitUntil(() => seen.at(-1)?.status === 'ready');
+
+		const statuses = seen.map(state => state.status).filter((status, index, all) => status !== null && status !== all[index - 1]);
+
+		expect(statuses).toEqual(['loading', 'preparing', 'ready']);
+	});
 });
 
 /** The canvas content of the app, reduced to the scene switch, with a page that requests the given scene. */
@@ -159,13 +203,35 @@ function SharingSceneController() {
 	return null;
 }
 
+function FlakySceneController() {
+	useScene('flaky', spawnNothing, { resources: [flakyFile] });
+
+	return null;
+}
+
 function spawnNothing() {}
+
+/** React reports an error that a boundary catches. The report is kept out of the test output. */
+function silenceErrors() {
+	const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+	afterTest(() => errors.mockRestore());
+
+	return errors;
+}
 
 /** A component that records the loading state of the app store on every render. */
 function createStoreProbe() {
-	const seen: { isSceneLoading: boolean; loadingProgress: number | null }[] = [];
+	const seen: { status: SceneStatus | null; isSceneLoading: boolean; loadingProgress: number | null; retryScene: () => void }[] = [];
 	const StoreProbe = () => {
-		seen.push({ isSceneLoading: useAppStore(selectIsSceneLoading), loadingProgress: useAppStore(selectLoadingProgress) });
+		const status = useSceneStatus();
+
+		seen.push({
+			status,
+			isSceneLoading: status === 'loading' || status === 'preparing',
+			loadingProgress: useAppStore(selectLoadingProgress),
+			retryScene: useAppStore(state => state.retryScene),
+		});
 
 		return null;
 	};

@@ -6,4 +6,5 @@ export * from './useRenderer';
 export * from './useResource';
 export * from './useResourceManager';
 export * from './useScene';
+export * from './useSceneStatus';
 export * from './useVideoRef';

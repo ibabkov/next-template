@@ -1,11 +1,10 @@
-import { useThree } from '@react-three/fiber';
-import { useQuery } from 'koota/react';
 import React, { Suspense, useEffect, useRef } from 'react';
 
-import { Scene } from '@/shared/ecs/traits/state';
-import { useRenderer, useResourceManager } from '@/shared/hooks';
-import { selectActiveScene, useAppStore } from '@/shared/stores';
+import { useResourceManager } from '@/shared/hooks';
+import { selectActiveScene, selectSceneAttempt, useAppStore } from '@/shared/stores';
 import type { SceneList } from '@/shared/types';
+
+import { SceneLoadBoundary } from './SceneLoadBoundary';
 
 export interface ISceneSwitchControllerProps {
 	scenes: SceneList;
@@ -14,10 +13,13 @@ export interface ISceneSwitchControllerProps {
 /**
  * Mounts the controller of the requested scene. On a change the previous scene unmounts at once, because each scene
  * has its own Suspense boundary; the next one appears when its code and its files are loaded.
+ * A scene whose file cannot be loaded is recorded as failed, and mounted afresh when it is tried again.
  */
 export const SceneSwitchController = (props: ISceneSwitchControllerProps) => {
 	const { scenes } = props;
 	const activeScene = useAppStore(selectActiveScene);
+	const attempt = useAppStore(selectSceneAttempt);
+	const failScene = useAppStore(state => state.failScene);
 	const SceneController = activeScene ? scenes[activeScene] : undefined;
 	const manager = useResourceManager();
 	const requested = useRef<string | null>(null);
@@ -26,59 +28,32 @@ export const SceneSwitchController = (props: ISceneSwitchControllerProps) => {
 	useEffect(() => {
 		if (!activeScene) return;
 
-		requested.current = activeScene;
+		const request = `${activeScene} ${attempt}`;
+
+		requested.current = request;
 
 		return () => {
 			requested.current = null;
 			// One step later, and only if the scene is not requested again by then, as it is in React's StrictMode.
 			queueMicrotask(() => {
-				if (requested.current !== activeScene) manager.release(activeScene);
+				if (requested.current !== request) manager.release(activeScene);
 			});
 		};
-	}, [activeScene, manager]);
+	}, [activeScene, attempt, manager]);
 
 	if (!activeScene || !SceneController) return null;
 
+	// A failed scene lets go of what it asked for at once. That forgets the file that failed, so a new try loads it again.
+	const fail = () => {
+		manager.release(activeScene);
+		failScene(activeScene);
+	};
+
 	return (
-		<Suspense key={activeScene} fallback={null}>
-			<SceneController />
-			<SceneReadyMark scene={activeScene} />
-		</Suspense>
+		<SceneLoadBoundary key={`${activeScene} ${attempt}`} onFail={fail}>
+			<Suspense fallback={null}>
+				<SceneController />
+			</Suspense>
+		</SceneLoadBoundary>
 	);
-};
-
-/**
- * Records the scene as ready, which takes the loader screen away, once the scene is loaded and the renderer has
- * prepared its objects for drawing: compiled their shaders and uploaded what they need. Without that wait the scene
- * would be shown a few frames early, with its objects appearing one after another.
- */
-const SceneReadyMark = (props: { scene: string }) => {
-	const { scene } = props;
-	const markSceneReady = useAppStore(state => state.markSceneReady);
-	const isLoaded = useQuery(Scene).some(entity => entity.get(Scene)?.name === scene);
-	const renderer = useRenderer();
-	const sceneGraph = useThree(state => state.scene);
-	const camera = useThree(state => state.camera);
-
-	useEffect(() => {
-		if (!isLoaded) return;
-
-		let isCurrent = true;
-		// A renderer without this step, such as the one of the tests, has nothing to prepare.
-		const prepared = renderer.compileAsync?.(sceneGraph, camera) ?? Promise.resolve();
-
-		// A failure to prepare must not keep the loader up for ever: the scene is shown as it is.
-		void prepared
-			.catch(() => {})
-			.then(() => {
-				if (isCurrent) markSceneReady(scene);
-			});
-
-		return () => {
-			isCurrent = false;
-			markSceneReady(null);
-		};
-	}, [isLoaded, scene, renderer, sceneGraph, camera, markSceneReady]);
-
-	return null;
 };

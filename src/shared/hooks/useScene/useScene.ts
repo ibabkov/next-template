@@ -1,3 +1,4 @@
+import { useThree } from '@react-three/fiber';
 import { useActions, useQuery } from 'koota/react';
 import { use, useEffect, useEffectEvent } from 'react';
 
@@ -7,6 +8,7 @@ import { useAppStore } from '@/shared/stores';
 import type { ScenePrefab } from '@/shared/types';
 import type { Resource } from '@/shared/utils';
 
+import { useRenderer } from '../useRenderer';
 import { useResourceManager } from '../useResourceManager';
 import { useLeakReport } from './useLeakReport';
 
@@ -35,7 +37,10 @@ export function useScene(name: string, spawnContents: ScenePrefab, options: IUse
 	manager.request(name, resources, progress => setLoadingProgress(name, progress));
 	for (const resource of resources) use(manager.read(resource));
 
-	const { loadScene, unloadScene } = useActions(actions);
+	const { loadScene, markSceneReady, unloadScene } = useActions(actions);
+	const renderer = useRenderer();
+	const sceneGraph = useThree(state => state.scene);
+	const camera = useThree(state => state.camera);
 	// Reads the list as it is when it runs, so a new array on a re-render does not reload the scene.
 	const holdResources = useEffectEvent(() => manager.request(name, resources));
 
@@ -54,7 +59,31 @@ export function useScene(name: string, spawnContents: ScenePrefab, options: IUse
 	// After the effect above, so that it counts what is left once the scene has unloaded.
 	useLeakReport(name);
 
-	return useQuery(Scene).some(scene => scene.get(Scene)?.name === name);
+	const scene = useQuery(Scene).find(entity => entity.get(Scene)?.name === name);
+
+	// Once the scene's objects are mounted, the renderer prepares them: it compiles their shaders and uploads what they
+	// need. Only then is the scene recorded as ready, which takes the loader away and starts the scene's systems,
+	// so its objects appear together and nothing plays behind the loader.
+	useEffect(() => {
+		if (scene === undefined) return;
+
+		let isCurrent = true;
+		// Started inside a promise, so that a renderer that cannot prepare, such as the one of the tests, fails there.
+		const prepared = Promise.resolve().then(() => renderer.compileAsync(sceneGraph, camera));
+
+		// A failure to prepare must not keep the loader up for ever: the scene is shown as it is.
+		void prepared
+			.catch(() => {})
+			.then(() => {
+				if (isCurrent) markSceneReady(scene);
+			});
+
+		return () => {
+			isCurrent = false;
+		};
+	}, [scene, renderer, sceneGraph, camera, markSceneReady]);
+
+	return scene !== undefined;
 }
 
 const NO_RESOURCES: readonly Resource<unknown>[] = [];

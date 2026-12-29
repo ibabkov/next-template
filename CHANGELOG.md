@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A demo of two scenes: a helmet ringed by instanced tori, and a torus ringed by instanced helmets, with pointer rotation, fading, click-to-tint and a loader screen
 - Tween sequences, on-demand rendering, translucent shadows and a postprocessing chain with a vignette and antialiasing
 - Demo resources of several kinds: a model, geometries, materials, a ground texture, an HDR environment, a 3D title from a font, a colour palette loaded as JSON and checked on the way in, a click sound, an animated model and a looping video
+- A status for the requested scene (loading, preparing, ready, failed), with a loader screen that waits until the scene is drawn and offers a retry after a failed load
 - A resource manager: files and code-made GPU objects are described once, loaded once, and freed when no scene or component holds them
 - Development tools, loaded in development only: a leva panel and a stats-gl overlay
 - `AGENTS.md` as the contract for changes, with reference files in `.agents/references/`

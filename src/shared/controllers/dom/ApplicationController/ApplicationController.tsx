@@ -78,10 +78,10 @@ export const ApplicationController = (props: IApplicationControllerProps) => {
 	return (
 		<>
 			{children}
-			<LoadingController />
 			{world && (
 				<WorldProvider world={world}>
 					<ResourceManagerContext value={resourceManager}>
+						<LoadingController />
 						<VisibilitySyncController />
 						{DevHudController && (
 							<Suspense fallback={null}>

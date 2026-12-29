@@ -96,7 +96,17 @@ export function spawnHelmetScene(scene: Scene) {
 The app has one resource manager, made by `createResourceManager()` in `ApplicationController` and handed down through `ResourceManagerContext`. It is a plain object, not koota and not zustand state: no system reads a loaded model, and React reads one with `use`.
 
 - **Describing.** `defineResource({ loader, url })` describes a file, and `defineResource({ from, create })` describes one object that code makes, from the resources in `from`. Descriptions live in `resources/` folders and are the keys the manager looks things up by. One resource is one GPU object, so the manager can dispose it without being told how.
-- **Loading.** `useScene` asks the manager for the scene's `resources` while it renders, and the scene suspends until all are ready. Files that are not there yet start together, and each finished file is written to the app store as a share of the total. The app store holds the requested scene (`activeScene`) and the scene on screen (`readyScene`); `LoadingController` shows the `Loader` view while they differ. A scene counts as on screen once it is loaded and the renderer has prepared its objects with `compileAsync`, so they all appear at once.
+- **Loading.** `useScene` asks the manager for the scene's `resources` while it renders, and the scene suspends until all are ready. Files that are not there yet start together, and each finished file is written to the app store as a share of the total.
+- **The status of a scene.** `useSceneStatus()` gives one of four for the requested scene, and the loader screen shows for every one but `ready`.
+
+    | Status | Means | Kept in |
+    | --- | --- | --- |
+    | `loading` | The scene's code or files are on their way | The app store: the scene is requested and has no entity yet |
+    | `preparing` | Its entities exist, and the renderer is compiling its objects with `compileAsync` | The world: the scene's entity |
+    | `ready` | It is on screen | The world: the `IsShown` tag, which `useScene` records through an action |
+    | `failed` | A file could not be loaded | The app store, until `retryScene` or another request |
+
+    A scene's systems, wrapped with `sceneSystem`, and whatever plays in a scene, such as a clip or a video, wait for `ready`, so nothing starts behind the loader. A failed scene lets go of its resources, which forgets the file that failed, and the loader's button tries the scene again.
 - **Reading.** A controller calls `useResource(resource)` and passes the result to a view as a prop. Every caller gets the same object.
 - **Holding.** A scene holds its `resources` from its first render until it unloads. A component holds what it reads with `useResource` while it is mounted. A resource holds what it is made from.
 - **Freeing.** One step after the last holder lets go, the manager frees the resource: a file with `disposeAsset`, which disposes the geometries, materials, textures and skeletons of its objects and closes the image bitmaps behind its textures; a code-made object with its own `dispose()`. A freed resource is made again the next time it is asked for.

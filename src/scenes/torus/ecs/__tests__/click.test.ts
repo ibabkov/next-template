@@ -17,7 +17,7 @@ describe('clicking a ring helmet in the torus scene', () => {
 	it('steps the clicked helmet to the next tint, and no other helmet', () => {
 		const world = createTestWorld();
 
-		actions(world).loadScene(SCENE_NAME, spawnTorusScene);
+		actions(world).markSceneReady(actions(world).loadScene(SCENE_NAME, spawnTorusScene));
 		torusActions(world).setPalette(PALETTE);
 		torusActions(world).recordClick(2);
 		advance(world, FRAME, pipeline);
@@ -29,7 +29,7 @@ describe('clicking a ring helmet in the torus scene', () => {
 		const world = createTestWorld();
 		const { recordClick } = torusActions(world);
 
-		actions(world).loadScene(SCENE_NAME, spawnTorusScene);
+		actions(world).markSceneReady(actions(world).loadScene(SCENE_NAME, spawnTorusScene));
 		torusActions(world).setPalette(PALETTE);
 		recordClick(0);
 		advance(world, FRAME, pipeline);
@@ -45,7 +45,7 @@ describe('clicking a ring helmet in the torus scene', () => {
 		const world = createTestWorld();
 		const { recordClick } = torusActions(world);
 
-		actions(world).loadScene(SCENE_NAME, spawnTorusScene);
+		actions(world).markSceneReady(actions(world).loadScene(SCENE_NAME, spawnTorusScene));
 		torusActions(world).setPalette(PALETTE);
 
 		for (let click = 0; click < PALETTE.length; click++) {
@@ -59,7 +59,7 @@ describe('clicking a ring helmet in the torus scene', () => {
 	it('steps once for one click, however many frames follow', () => {
 		const world = createTestWorld();
 
-		actions(world).loadScene(SCENE_NAME, spawnTorusScene);
+		actions(world).markSceneReady(actions(world).loadScene(SCENE_NAME, spawnTorusScene));
 		torusActions(world).setPalette(PALETTE);
 		torusActions(world).recordClick(1);
 		advance(world, 10 * FRAME, pipeline);
@@ -70,7 +70,7 @@ describe('clicking a ring helmet in the torus scene', () => {
 	it('ignores a click on a slot that holds no helmet', () => {
 		const world = createTestWorld();
 
-		actions(world).loadScene(SCENE_NAME, spawnTorusScene);
+		actions(world).markSceneReady(actions(world).loadScene(SCENE_NAME, spawnTorusScene));
 		torusActions(world).setPalette(PALETTE);
 		torusActions(world).recordClick(RING_COUNT + 5);
 		advance(world, FRAME, pipeline);

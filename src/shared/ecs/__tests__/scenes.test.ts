@@ -24,9 +24,9 @@ describe('scenes', () => {
 		expect(world.entities.length).toBe(entitiesBefore);
 	});
 
-	it('runs a scene system only while its scene is loaded', () => {
+	it('runs a scene system only while its scene is loaded and shown', () => {
 		const world = createTestWorld();
-		const { loadScene, unloadScene } = actions(world);
+		const { loadScene, markSceneReady, unloadScene } = actions(world);
 		const runPipeline = createPipeline([{ simulation: [testSceneSystem(countTick)] }]);
 
 		world.add(Ticks);
@@ -35,6 +35,11 @@ describe('scenes', () => {
 
 		const scene = loadScene('test', spawnNothing);
 
+		// Loaded, and still being prepared: the scene's systems wait.
+		runPipeline(world, FRAME);
+		expect(world.get(Ticks)).toEqual({ count: 0 });
+
+		markSceneReady(scene);
 		runPipeline(world, FRAME);
 		expect(world.get(Ticks)).toEqual({ count: 1 });
 

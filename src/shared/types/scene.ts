@@ -8,6 +8,15 @@ export interface Scene {
 	spawn: World['spawn'];
 }
 
+/**
+ * Where a requested scene stands:
+ * - `loading`: its code or its files are on their way;
+ * - `preparing`: its entities exist, and the renderer is getting its objects ready to draw;
+ * - `ready`: it is on screen, and its systems run;
+ * - `failed`: a file could not be loaded.
+ */
+export type SceneStatus = 'loading' | 'preparing' | 'ready' | 'failed';
+
 /** Fills a scene with its entities. */
 export type ScenePrefab = (scene: Scene) => void;
 
