@@ -11,7 +11,7 @@ import {
 } from 'three';
 
 import { pipeline } from '@/scenes';
-import { HELMET_NAME, TORI_NAME, RING_COUNT, RING_ITEM_SCALE, RING_RADIUS, SCENE_NAME } from '@/scenes/helmet/constants';
+import { HELMET_NAME, TITLE_NAME, TORI_NAME, RING_COUNT, RING_ITEM_SCALE, RING_RADIUS, SCENE_NAME } from '@/scenes/helmet/constants';
 import { FADE_DURATION, INSTANCE_OPACITY_ATTRIBUTE, MAX_ROTATION_X, MAX_ROTATION_Y } from '@/shared/constants';
 import { actions } from '@/shared/ecs/actions';
 import { createTestWorld, FRAME, renderScene, waitUntil } from '@/shared/testing';
@@ -93,6 +93,21 @@ describe('HelmetSceneController', () => {
 		await waitUntil(() => disposals.every(disposal => disposal.count > 0));
 
 		expect(disposals.map(disposal => disposal.count)).toEqual([1, 1]);
+	});
+
+	it('shows its title, and frees the letters when the scene unmounts', async () => {
+		const world = createTestWorld();
+		const renderer = await renderHelmetScene(world);
+		const title = renderer.scene.findByProps({ name: TITLE_NAME }).instance as Mesh;
+		const disposals = countDisposals(title.geometry);
+
+		// One square for each letter of the title, in the fake font.
+		expect(title.geometry.getAttribute('position').count).toBeGreaterThan(0);
+
+		await renderer.update(null);
+		await waitUntil(() => disposals.count > 0);
+
+		expect(disposals.count).toBe(1);
 	});
 });
 

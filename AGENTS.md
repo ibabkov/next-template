@@ -137,7 +137,7 @@ src/
 │   ├── views/                # canvas/ and dom/
 │   ├── hooks/                # view logic shared by controllers
 │   ├── stores/               # one folder per zustand store
-│   ├── resources/            # descriptions of what the resource manager owns: models/ geometries/ materials/ textures/
+│   ├── resources/            # descriptions of what the resource manager owns: models/ geometries/ materials/ textures/ environments/ fonts/ data/
 │   ├── shaders/ postprocessingPasses/                          # TSL node functions
 │   ├── constants/ types/ utils/                                # importable from every layer
 │   └── testing/              # test helpers and fakes, imported only by tests

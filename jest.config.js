@@ -15,6 +15,8 @@ const base = {
 		'^koota/react$': '<rootDir>/node_modules/koota/dist/react.js',
 		// No test downloads a model: the glTF loader is replaced by a fake that delivers a box.
 		'^three/addons/loaders/GLTFLoader\\.js$': '<rootDir>/src/shared/testing/FakeGLTFLoader.ts',
+		// Nor a font: every character is a square.
+		'^three/addons/loaders/FontLoader\\.js$': '<rootDir>/src/shared/testing/FakeFontLoader.ts',
 	},
 };
 
@@ -24,6 +26,7 @@ const projects = [
 		displayName: 'node',
 		testEnvironment: 'node',
 		testMatch: [`<rootDir>/src/**/{${NODE_LAYERS.join(',')}}/**/__tests__/**/*.test.ts`],
+		setupFiles: ['<rootDir>/jest.network.js'],
 	},
 	{
 		...base,
@@ -31,7 +34,7 @@ const projects = [
 		testEnvironment: 'jsdom',
 		testMatch: ['<rootDir>/src/**/__tests__/**/*.test.{ts,tsx}'],
 		testPathIgnorePatterns: [`/(${NODE_LAYERS.join('|')})/`],
-		setupFiles: ['<rootDir>/jest.setup.js'],
+		setupFiles: ['<rootDir>/jest.setup.js', '<rootDir>/jest.network.js'],
 	},
 ];
 

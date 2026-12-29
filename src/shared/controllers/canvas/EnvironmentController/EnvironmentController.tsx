@@ -2,18 +2,18 @@ import { useThree } from '@react-three/fiber';
 import React, { useLayoutEffect, useRef } from 'react';
 import type { PerspectiveCamera } from 'three';
 
-import { useRenderer, useResource } from '@/shared/hooks';
-import { getRoomEnvironment, groundMaterial } from '@/shared/resources';
+import { useResource } from '@/shared/hooks';
+import { groundMaterial, studioEnvironment } from '@/shared/resources';
 import { Camera, EnvironmentMap, Ground, Lights } from '@/shared/views/canvas';
 
 /**
- * Mounts what every scene shares and none owns: the camera, the lights, the ground and the room environment.
+ * Mounts what every scene shares and none owns: the camera, the lights, the ground and the studio environment.
  * It sits outside the scenes, so a scene switch recreates none of it.
  */
 export const EnvironmentController = () => {
 	const camera = useRef<PerspectiveCamera>(null);
-	const renderer = useRenderer();
 	const ground = useResource(groundMaterial);
+	const environment = useResource(studioEnvironment);
 	const getCanvasState = useThree(state => state.get);
 	const setCanvasState = useThree(state => state.set);
 
@@ -36,7 +36,7 @@ export const EnvironmentController = () => {
 			<Camera ref={camera} />
 			<Lights />
 			<Ground material={ground} />
-			<EnvironmentMap texture={getRoomEnvironment(renderer)} />
+			<EnvironmentMap texture={environment} />
 		</>
 	);
 };

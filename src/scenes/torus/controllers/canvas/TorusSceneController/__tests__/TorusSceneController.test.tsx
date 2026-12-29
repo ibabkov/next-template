@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+
 import {
 	type BufferGeometry,
 	Color,
@@ -12,7 +14,7 @@ import {
 } from 'three';
 
 import { pipeline } from '@/scenes';
-import { TORUS_NAME, HELMETS_NAME, PALETTE, RING_COUNT, RING_ITEM_SCALE, RING_RADIUS, SCENE_NAME } from '@/scenes/torus/constants';
+import { TORUS_NAME, HELMETS_NAME, RING_COUNT, RING_ITEM_SCALE, RING_RADIUS, SCENE_NAME } from '@/scenes/torus/constants';
 import { FADE_DURATION, INSTANCE_OPACITY_ATTRIBUTE, MAX_ROTATION_X, MAX_ROTATION_Y } from '@/shared/constants';
 import { actions } from '@/shared/ecs/actions';
 import { createTestWorld, FRAME, renderScene, waitUntil } from '@/shared/testing';
@@ -21,6 +23,9 @@ import { TorusSceneController } from '..';
 
 const WIDTH = 800;
 const HEIGHT = 600;
+
+/** The scene's palette file, which the test environment serves from the public folder. */
+const PALETTE: string[] = JSON.parse(readFileSync('public/scenes/torus/data/palette.json', 'utf8'));
 
 describe('TorusSceneController', () => {
 	it('draws the torus turned with the pointer', async () => {

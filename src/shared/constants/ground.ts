@@ -6,4 +6,7 @@ export const GROUND_SIZE = 400;
 export const GROUND_POSITION: Vector3Tuple = [0, -2, 0];
 /** Lays the plane flat: three.js creates it upright. */
 export const GROUND_ROTATION: Vector3Tuple = [-Math.PI / 2, 0, 0];
+/** Tints the ground's texture. */
 export const GROUND_COLOR = '#8a8f99';
+/** How often the texture repeats along a side of the ground: one tile is five units wide. */
+export const GROUND_TEXTURE_REPEAT = 80;

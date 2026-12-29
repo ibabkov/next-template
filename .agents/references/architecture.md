@@ -31,7 +31,7 @@ Every module, `shared/` or a scene, has the same layers. A scene creates only th
 | `views/canvas/`, `views/dom/` | Passive markup | Import koota, zustand, ECS code or stores; use state or effect hooks |
 | `hooks/` | View logic shared by two or more controllers | Return markup |
 | `stores/` | zustand state that no system reads | Hold anything a system reads |
-| `resources/` | Descriptions of what the resource manager owns, by kind: `models/`, `geometries/`, `materials/`, `textures/`. Also the material classes that views use as JSX | Import React or koota |
+| `resources/` | Descriptions of what the resource manager owns, by kind: `models/`, `geometries/`, `materials/`, `textures/`, `environments/`, `fonts/`, `data/`. Also the material classes that views use as JSX | Import React or koota |
 | `shaders/`, `postprocessingPasses/` | TSL node functions | Import React or koota |
 | `constants/`, `types/`, `utils/` | Plain values, type declarations, pure functions. `createResourceManager` makes the app's resource manager, which holds its state per instance | Import project state |
 | `testing/` | Test helpers and fakes | Be imported by anything but tests |
@@ -104,7 +104,7 @@ The app has one resource manager, made by `createResourceManager()` in `Applicat
 - **A scene switch.** The requested scene holds its resources before the previous scene lets go, so a resource that both use is never without a holder. `SceneSwitchController` lets go for a scene that is left while it still loads.
 - **`keep: true`** makes a resource stay for the whole session once it is there. The helmet model has it.
 - **Preloading.** `useResourceManager().preload(resources)` starts resources ahead of time. They wait for their first holder.
-- **The room environment** is the one exception: it is built from the renderer, so `EnvironmentController` makes it with `getRoomEnvironment(renderer)` and it lives with the renderer.
+- **Data is a resource too.** A JSON file is described with `JsonLoader`. What a system needs from it crosses into the world like any other fact from outside: a controller reads the resource and calls an action, which records it in an input trait. `PaletteSyncController` of the torus scene is the example.
 
 ## Stores
 

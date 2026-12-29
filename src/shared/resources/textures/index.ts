@@ -1,1 +1,1 @@
-export * from './getRoomEnvironment';
+export * from './groundTexture';

@@ -85,7 +85,8 @@ Lint enforces these in `eslint/tests.js`:
 ## Habits
 
 - After writing a test, break the behaviour once and watch the test fail. A test that cannot fail checks nothing.
-- No test downloads a model: `jest.config.js` maps three.js's glTF loader to the fake in `shared/testing/`, which reports seven files and delivers a box.
+- No test downloads a model or a font: `jest.config.js` maps three.js's glTF and font loaders to the fakes in `shared/testing/`. The model is a box that reports seven files; in the font every character is a square.
+- No test reaches the network: `jest.network.js` answers `fetch` with the file of that path under `public/`, which is how a JSON resource loads in a test.
 - `renderInCanvas` gives each render a resource manager of its own, so nothing loaded outlives a test. A test that renders twice and wants one cache passes its own manager as the third argument.
 - The test renderer has no graphics context, so GPU work is checked in the browser. `EnvironmentController` and `EffectsController` have no unit tests for that reason.
 
