@@ -1,5 +1,7 @@
 export * from './createRenderer';
+export * from './createResourceManager';
 export * from './createRoomEnvironment';
+export * from './defineResource';
 export * from './disposeAsset';
 export * from './disposeWith';
 export * from './instanceAttributeOf';
