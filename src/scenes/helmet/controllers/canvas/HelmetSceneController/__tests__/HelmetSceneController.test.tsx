@@ -82,7 +82,7 @@ describe('HelmetSceneController', () => {
 		expect(opacitiesOf(tori)).toEqual(Array.from({ length: RING_COUNT }, () => 0));
 	});
 
-	it('leaves the shared geometries alone when the scene unmounts', async () => {
+	it('frees its geometries when the scene unmounts and no other scene holds them', async () => {
 		const world = createTestWorld();
 		const renderer = await renderHelmetScene(world);
 		const disposals = [HELMET_NAME, TORI_NAME].map(name =>
@@ -90,8 +90,9 @@ describe('HelmetSceneController', () => {
 		);
 
 		await renderer.update(null);
+		await waitUntil(() => disposals.every(disposal => disposal.count > 0));
 
-		expect(disposals.map(disposal => disposal.count)).toEqual([0, 0]);
+		expect(disposals.map(disposal => disposal.count)).toEqual([1, 1]);
 	});
 });
 

@@ -3,7 +3,7 @@ import React from 'react';
 import type { BufferGeometry, Mesh, MeshStandardMaterial } from 'three';
 
 import { HELMET_NAME } from '@/scenes/helmet/constants';
-import { FadingStandardMaterial } from '@/shared/materials';
+import { FadingStandardMaterial } from '@/shared/resources';
 
 const FadingMaterial = extend(FadingStandardMaterial);
 

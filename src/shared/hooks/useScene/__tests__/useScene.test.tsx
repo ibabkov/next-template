@@ -3,9 +3,9 @@ import { Loader, Texture } from 'three';
 
 import { isSceneLoaded } from '@/shared/ecs/utils';
 import { createTestWorld, renderInCanvas, waitUntil } from '@/shared/testing';
-import { clearAsset, createResourceManager, defineResource, isAssetRequested, loadAsset } from '@/shared/utils';
+import { createResourceManager, defineResource } from '@/shared/utils';
 
-import { type IUseSceneOptions, type SceneAsset, useScene } from '..';
+import { type IUseSceneOptions, useScene } from '..';
 
 const TREE_URL = '/scenes/test/tree.png';
 const loads: string[] = [];
@@ -20,20 +20,18 @@ class TreeLoader extends Loader<Texture> {
 	}
 }
 
-const TREE: SceneAsset = [TreeLoader, TREE_URL];
-const tree = defineResource({ loader: TreeLoader, url: '/scenes/test/pine.png' });
+const tree = defineResource({ loader: TreeLoader, url: TREE_URL });
 
 describe('useScene', () => {
 	afterEach(() => {
 		loads.length = 0;
 		spawns.length = 0;
 		reported.length = 0;
-		clearAsset(TreeLoader, TREE_URL);
 	});
 
 	it('loads the scene while its controller is mounted', async () => {
 		const world = createTestWorld();
-		const renderer = await renderInCanvas(world, <TestSceneController owns={[]} />);
+		const renderer = await renderInCanvas(world, <TestSceneController />);
 
 		expect(isSceneLoaded(world, 'test')).toBe(true);
 
@@ -53,7 +51,7 @@ describe('useScene', () => {
 		expect(reported.at(-1)).toBe(true);
 	});
 
-	it('loads its resources before the scene, holds them while it is loaded, and lets go when it unloads', async () => {
+	it('makes its resources ready before the scene, holds them while it is loaded, and lets go when it unloads', async () => {
 		const world = createTestWorld();
 		const manager = createResourceManager();
 		const renderer = await renderInCanvas(world, <TestSceneController resources={[tree]} />, manager);
@@ -62,12 +60,27 @@ describe('useScene', () => {
 		manager.release('somebody else');
 		await nextTask();
 
+		expect(loads).toEqual([TREE_URL]);
 		expect(manager.has(tree)).toBe(true);
 
 		await renderer.unmount();
 		await nextTask();
 
 		expect(manager.has(tree)).toBe(false);
+	});
+
+	it('loads a resource again when the scene returns after it was freed', async () => {
+		const world = createTestWorld();
+		const manager = createResourceManager();
+		const renderer = await renderInCanvas(world, <TestSceneController resources={[tree]} />, manager);
+
+		await waitUntil(() => isSceneLoaded(world, 'test'));
+		await renderer.unmount();
+		await nextTask();
+		await renderInCanvas(world, <TestSceneController resources={[tree]} />, manager);
+		await waitUntil(() => isSceneLoaded(world, 'test'));
+
+		expect(loads).toEqual([TREE_URL, TREE_URL]);
 	});
 
 	it('keeps its resources when it unloads and loads again at once, as it does in StrictMode', async () => {
@@ -84,75 +97,10 @@ describe('useScene', () => {
 		await waitUntil(() => isSceneLoaded(world, 'test'));
 		await nextTask();
 
-		expect(spawns).toHaveLength(2);
-		expect(manager.has(tree)).toBe(true);
-		expect(loads).toEqual(['/scenes/test/pine.png']);
-	});
-
-	it('disposes the instances that the scene owns when it unloads', async () => {
-		const world = createTestWorld();
-		const geometries = { treeGeometry: createDisposable() };
-		const renderer = await renderInCanvas(world, <TestSceneController owns={[geometries]} />);
-
-		expect(geometries.treeGeometry.dispose).not.toHaveBeenCalled();
-
-		await renderer.unmount();
-
-		expect(geometries.treeGeometry.dispose).toHaveBeenCalledTimes(1);
-	});
-
-	it('frees a file that the scene owns when it unloads, so that the file loads again with the scene', async () => {
-		const world = createTestWorld();
-		const disposals = countDisposals(await loadAsset(TreeLoader, TREE_URL));
-		const renderer = await renderInCanvas(world, <TestSceneController assets={[TREE]} owns={[TREE]} />);
-
-		await waitUntil(() => isSceneLoaded(world, 'test'));
-
-		expect(disposals.count).toBe(0);
-
-		await renderer.unmount();
-		await nextTask();
-
-		expect(disposals.count).toBe(1);
-		expect(isAssetRequested(TreeLoader, TREE_URL)).toBe(false);
-
-		await renderInCanvas(world, <TestSceneController assets={[TREE]} owns={[TREE]} />);
-		await waitUntil(() => isSceneLoaded(world, 'test'));
-
-		expect(loads).toEqual([TREE_URL, TREE_URL]);
-	});
-
-	it('keeps its file when it unloads and loads again at once, as it does in StrictMode', async () => {
-		const world = createTestWorld();
-		const disposals = countDisposals(await loadAsset(TreeLoader, TREE_URL));
-		// StrictMode rehearses the effects of what is added to a tree that is mounted already, so the canvas is rendered empty first.
-		const renderer = await renderInCanvas(world, null);
-
-		await renderer.update(
-			<StrictMode>
-				<TestSceneController assets={[TREE]} owns={[TREE]} />
-			</StrictMode>,
-		);
-		await waitUntil(() => isSceneLoaded(world, 'test'));
-		await nextTask();
-
 		// StrictMode has loaded the scene, unloaded it and loaded it again.
 		expect(spawns).toHaveLength(2);
-		expect(disposals.count).toBe(0);
+		expect(manager.has(tree)).toBe(true);
 		expect(loads).toEqual([TREE_URL]);
-	});
-
-	it('leaves a file that the scene lists and does not own', async () => {
-		const world = createTestWorld();
-		const disposals = countDisposals(await loadAsset(TreeLoader, TREE_URL));
-		const renderer = await renderInCanvas(world, <TestSceneController assets={[TREE]} />);
-
-		await waitUntil(() => isSceneLoaded(world, 'test'));
-		await renderer.unmount();
-		await nextTask();
-
-		expect(disposals.count).toBe(0);
-		expect(isAssetRequested(TreeLoader, TREE_URL)).toBe(true);
 	});
 });
 
@@ -172,19 +120,6 @@ function spawnNothing() {}
 
 function recordSpawn() {
 	spawns.push('test');
-}
-
-function createDisposable() {
-	return { dispose: jest.fn() };
-}
-
-/** Counts how often a three.js object is disposed. */
-function countDisposals(object: Texture) {
-	const disposals = { count: 0 };
-
-	object.addEventListener('dispose', () => disposals.count++);
-
-	return disposals;
 }
 
 /** Waits until everything that was queued for the current step has run. */

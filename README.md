@@ -77,14 +77,14 @@ src/
 
 `shared/` and every scene have the same layers:
 
-| Layer                                                            | Holds                                                                              |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `ecs/`                                                           | Traits, prefabs, actions and systems: all state and behaviour, in plain TypeScript |
-| `controllers/`                                                   | React components with view logic and no markup                                     |
-| `views/`                                                         | React components with markup and no logic                                          |
-| `hooks/`, `stores/`                                              | Shared view logic; zustand stores                                                  |
-| `materials/`, `shaders/`, `geometries/`, `postprocessingPasses/` | Plain three.js objects and TSL                                                     |
-| `constants/`, `types/`, `utils/`                                 | What every layer may import                                                        |
+| Layer                                             | Holds                                                                              |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `ecs/`                                            | Traits, prefabs, actions and systems: all state and behaviour, in plain TypeScript |
+| `controllers/`                                    | React components with view logic and no markup                                     |
+| `views/`                                          | React components with markup and no logic                                          |
+| `hooks/`, `stores/`                               | Shared view logic; zustand stores                                                  |
+| `resources/`, `shaders/`, `postprocessingPasses/` | What the resource manager owns; TSL node functions                                 |
+| `constants/`, `types/`, `utils/`                  | What every layer may import                                                        |
 
 Read on in [AGENTS.md](AGENTS.md), and in the reference files it links to:
 

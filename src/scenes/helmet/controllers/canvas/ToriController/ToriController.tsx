@@ -5,9 +5,8 @@ import React from 'react';
 import { RING_CAPACITY } from '@/scenes/helmet/constants';
 import { Tori } from '@/scenes/helmet/views/canvas';
 import { IsInstances, IsTorus } from '@/shared/ecs/traits/state';
-import { torusGeometry } from '@/shared/geometries';
-import { useInstancesRef } from '@/shared/hooks';
-import { toriMaterial } from '@/shared/materials';
+import { useInstancesRef, useResource } from '@/shared/hooks';
+import { toriMaterial, torusGeometry } from '@/shared/resources';
 
 /** Draws the scene's ring of tori once the ring's entity exists. */
 export const ToriController = () => {
@@ -19,5 +18,8 @@ export const ToriController = () => {
 const ToriOf = (props: { ring: Entity }) => {
 	const ref = useInstancesRef(props.ring);
 
-	return <Tori ref={ref} geometry={torusGeometry} material={toriMaterial} capacity={RING_CAPACITY} />;
+	const geometry = useResource(torusGeometry);
+	const material = useResource(toriMaterial);
+
+	return <Tori ref={ref} geometry={geometry} material={material} capacity={RING_CAPACITY} />;
 };

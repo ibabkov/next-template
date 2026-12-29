@@ -28,8 +28,8 @@ Where new code goes, and the steps for the common additions. Paths are relative 
 | A pure calculation | `utils/`, with a unit test |
 | An ECS helper that is not a trait, system, prefab or action | `ecs/utils/` |
 | A geometry, material or texture for one view | JSX in that view |
-| The same, for several views of one scene | An exported instance in the scene's folder, listed in the scene's `owns` |
-| The same, for a second scene | An exported instance under `shared/` |
+| The same, for several views of one scene | A resource in the scene's `resources/` folder |
+| The same, for a second scene | A resource in `shared/resources/` |
 | A number or a string that code uses | A topic file in `constants/` |
 
 ## Add a scene
@@ -38,7 +38,7 @@ The demo's scenes are the model: `src/scenes/helmet/` and `src/scenes/torus/`.
 
 1. `constants/scene.ts`: export `SCENE_NAME` and `SCENE_ROUTE`. Re-export them from `constants/index.ts`.
 2. `ecs/prefabs/spawn<Name>Scene.ts`: a function that takes `scene: Scene`, from `@/shared/types`, and spawns the scene's entities through it, with shared or scene prefabs.
-3. `controllers/canvas/<Name>SceneController/`: call `useScene(SCENE_NAME, spawn<Name>Scene)`, return `null` until it returns `true`, and return the scene's controllers from then on. A scene that needs files passes them as a third argument, `{ assets: [[GLTFLoader, HELMET_MODEL_URL]] }`.
+3. `controllers/canvas/<Name>SceneController/`: call `useScene(SCENE_NAME, spawn<Name>Scene)`, return `null` until it returns `true`, and return the scene's controllers from then on. A scene that needs resources passes them as a third argument, `{ resources: [helmetGeometry, centreMaterial] }`.
 4. `index.ts`: export `SCENE_NAME`, `SCENE_ROUTE` and `systems`, typed `SceneStageSystems` from `@/shared/types`: the scene's stage lists, or `{}` when it has none.
 5. `src/scenes/index.ts`: add the scene to `scenes`, with a lazy import of its scene controller, to `routes`, and to `createPipeline([...])`. In that list, the order of the scenes is the order their systems run in within a stage.
 6. `src/app/<route>/page.tsx`: render `<SceneRequestController scene={SCENE_NAME} />`, with `SCENE_NAME` imported from `@/scenes/<name>/constants`. A route may import a scene's constants and nothing else of it.
@@ -152,8 +152,11 @@ The torus scene's click is the example: `Clicked`, `spawnClicked`, `recordClick`
 1. A function in `postprocessingPasses/<name>.tsl.ts` that takes the colour of the picture so far and returns the colour to show.
 2. Add it to the chain in `EffectsController`. A pass that works on the scene's light goes inside `renderOutput(...)`, as `vignette` does; one that works on the picture as it is shown goes outside, as `antialias` does.
 
-## Add a model or a texture
+## Add a resource
 
-1. Put the file under `public/scenes/<name>/`, or under `public/shared/` once a second scene needs it, and its URL in `constants/assets.ts`.
-2. List it in the `assets` of every scene that uses it, so it loads behind the loader screen. A file under `public/scenes/<name>/` is named in that scene's `owns` as well, as the same `[Loader, url]` pair, so the scene frees it when it unloads.
-3. Read it in a hook with `use(loadAsset(Loader, url))`, as `useHelmetModel` does, and pass what it holds to views as props. Wrap an object that you make from the file's, such as a baked geometry, in `disposeWith(source, copy)`, so it is freed with the file.
+1. For a file, put it under `public/scenes/<name>/`, or under `public/shared/` once a second scene needs it, and its URL in `constants/assets.ts`.
+2. Describe it in the matching folder of `resources/`: `defineResource({ loader: GLTFLoader, url: TREE_MODEL_URL })` in `models/`. An object that code makes is described the same way, with `create`: `defineResource({ create: () => new WaterMaterial() })`.
+3. Describe each part you need from a file as a resource of its own, made from the file: `defineResource({ from: [treeModel], create: gltf => bakeTreeGeometry(gltf) })`. One resource is one geometry, material or texture.
+4. List what must be ready before the scene appears in the scene's `resources`. What is made from a file brings the file along.
+5. Read it in a controller with `useResource(resource)` and pass it to the view as a prop.
+6. Add `keep: true` only for what every scene uses.

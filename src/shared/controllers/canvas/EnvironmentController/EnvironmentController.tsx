@@ -2,9 +2,8 @@ import { useThree } from '@react-three/fiber';
 import React, { useLayoutEffect, useRef } from 'react';
 import type { PerspectiveCamera } from 'three';
 
-import { useRenderer } from '@/shared/hooks';
-import { groundMaterial } from '@/shared/materials';
-import { getRoomEnvironment } from '@/shared/textures';
+import { useRenderer, useResource } from '@/shared/hooks';
+import { getRoomEnvironment, groundMaterial } from '@/shared/resources';
 import { Camera, EnvironmentMap, Ground, Lights } from '@/shared/views/canvas';
 
 /**
@@ -14,6 +13,7 @@ import { Camera, EnvironmentMap, Ground, Lights } from '@/shared/views/canvas';
 export const EnvironmentController = () => {
 	const camera = useRef<PerspectiveCamera>(null);
 	const renderer = useRenderer();
+	const ground = useResource(groundMaterial);
 	const getCanvasState = useThree(state => state.get);
 	const setCanvasState = useThree(state => state.set);
 
@@ -35,7 +35,7 @@ export const EnvironmentController = () => {
 		<>
 			<Camera ref={camera} />
 			<Lights />
-			<Ground material={groundMaterial} />
+			<Ground material={ground} />
 			<EnvironmentMap texture={getRoomEnvironment(renderer)} />
 		</>
 	);

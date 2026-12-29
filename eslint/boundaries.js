@@ -27,7 +27,8 @@ const ECS_LAYERS = [
 	...SYSTEM_LAYERS,
 	'ecs',
 ];
-const GPU_LAYERS = ['materials', 'postprocessingPasses', 'shaders', 'geometries', 'textures'];
+/** resources/ holds what the resource manager owns: models, geometries, materials, textures and other loaded files. */
+const GPU_LAYERS = ['resources', 'postprocessingPasses', 'shaders'];
 
 /**
  * One row per layer: the layers and packages it may import besides the common ones.
@@ -49,9 +50,7 @@ const ROWS = [
 			'views/dom',
 			'hooks',
 			'stores',
-			'materials',
-			'geometries',
-			'textures',
+			'resources',
 			'postprocessingPasses',
 			...READABLE_TRAITS,
 			'ecs/actions',
@@ -64,7 +63,7 @@ const ROWS = [
 	},
 	{
 		layers: ['views/canvas'],
-		imports: ['views/canvas', 'views/dom', 'materials', 'geometries', 'textures'],
+		imports: ['views/canvas', 'views/dom', 'resources'],
 		packages: ['react', 'three', '@react-three/fiber', '@react-three/drei'],
 		why: 'views are passive markup: props in, JSX out.',
 		fix: 'read what the view needs in its controller and pass it as props.',
@@ -101,7 +100,7 @@ const ROWS = [
 		layers: GPU_LAYERS,
 		imports: GPU_LAYERS,
 		packages: ['three'],
-		why: 'materials, passes, shaders, geometries and textures are plain three.js objects with no React or ECS code.',
+		why: 'resources, passes and shaders are plain three.js objects and descriptions of them, with no React or ECS code.',
 		fix: 'drive them from a sync system or a controller instead of importing state here.',
 	},
 	{

@@ -3,10 +3,11 @@ import type { Entity } from 'koota';
 import { useQueryFirst } from 'koota/react';
 import React from 'react';
 
+import { centreMaterial } from '@/scenes/torus/resources';
 import { Torus } from '@/scenes/torus/views/canvas';
 import { IsTorus } from '@/shared/ecs/traits/state';
-import { torusGeometry } from '@/shared/geometries';
-import { useObject3DRef } from '@/shared/hooks';
+import { useObject3DRef, useResource } from '@/shared/hooks';
+import { torusGeometry } from '@/shared/resources';
 
 /** Draws the scene's torus once its entity exists. */
 export const TorusController = () => {
@@ -18,7 +19,10 @@ export const TorusController = () => {
 const TorusOf = (props: { entity: Entity }) => {
 	const ref = useObject3DRef(props.entity);
 
-	return <Torus ref={ref} geometry={torusGeometry} onClick={stopClick} />;
+	const geometry = useResource(torusGeometry);
+	const material = useResource(centreMaterial);
+
+	return <Torus ref={ref} geometry={geometry} material={material} onClick={stopClick} />;
 };
 
 /**

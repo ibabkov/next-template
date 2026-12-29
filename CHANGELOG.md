@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Jest tests that drive each layer through its public contract, with helpers in `src/shared/testing/`
 - A demo of two scenes: a helmet ringed by instanced tori, and a torus ringed by instanced helmets, with pointer rotation, fading, click-to-tint and a loader screen
 - Tween sequences, on-demand rendering, translucent shadows and a postprocessing chain with a vignette and antialiasing
-- An asset cache: a file loads once, a shared file stays loaded, and a scene's own file is freed when the scene unloads
+- A resource manager: files and code-made GPU objects are described once, loaded once, and freed when no scene or component holds them
 - Development tools, loaded in development only: a leva panel and a stats-gl overlay
 - `AGENTS.md` as the contract for changes, with reference files in `.agents/references/`
 

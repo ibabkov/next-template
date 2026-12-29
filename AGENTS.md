@@ -51,6 +51,7 @@ npm run update         # npm-check-updates (targets latest, see .ncurc.json)
 - **Controller** - A React component with view logic and no markup of its own. Its name ends in `Controller`.
 - **View** - A React component with markup and no logic: props in, JSX out.
 - **Instanced set** - An entity that one `InstancedMesh` draws. Its items are entities that point at it with `InstanceOf`.
+- **Resource** - A loaded file or one code-made GPU object, described once with `defineResource` in a `resources/` folder. The resource manager makes it when it is first needed and frees it when nobody holds it.
 - **Event** - A short-lived entity tagged `IsEvent`: an action spawns it, systems read it in the next frame, the cleanup stage destroys it.
 
 ## Design principles
@@ -96,17 +97,20 @@ A store value that must affect the world crosses over in one place: a sync contr
 
 An idle scene draws nothing. Every action requests a frame, and a system requests one with `requestFrame(world)` for as long as it has work left: a running tween, an open throttle window.
 
-### Lifetime follows location
+### Every GPU object has one owner
 
-| A three.js object that is                                                                     | Lives as long as | Freed by                            |
-| --------------------------------------------------------------------------------------------- | ---------------- | ----------------------------------- |
-| Declared in a view's JSX                                                                      | The view         | React Three Fiber, on unmount       |
-| An exported instance in a scene's folder, or loaded from a file under `public/scenes/<name>/` | The scene        | `useScene`, from the scene's `owns` |
-| An exported instance under `shared/`, or loaded from a file under `public/shared/`            | The app          | Nothing                             |
+A geometry, material, texture or loaded file comes from one of two places, and lint allows no third.
 
-Pass an exported or loaded object to a view as a prop, as in `geometry={torusGeometry}`. An object set through a prop is never disposed by the view.
+| It is                                          | Lives as long as                         | Freed by                      |
+| ---------------------------------------------- | ---------------------------------------- | ----------------------------- |
+| Declared in a view's JSX                       | The view                                 | React Three Fiber, on unmount |
+| A resource, described in a `resources/` folder | Some scene or mounted component holds it | The resource manager          |
+| A resource described with `keep: true`         | The app                                  | The manager, with the app     |
 
-An object that code makes from a loaded one, such as a baked geometry, is wrapped in `disposeWith(source, copy)`: it lives as long as its source.
+- `defineResource` describes a resource: a file by its loader and address, or one object by a `create` function and the resources it is made `from`. A description loads and creates nothing.
+- A scene lists what must be ready before it appears in the `resources` of `useScene`, and holds those until it unloads. A controller reads one with `useResource` and holds it while it is mounted.
+- A resource is freed one step after its last holder lets go. A resource holds what it is made from, so a file outlives what was made from it.
+- Pass what `useResource` returns to a view as a prop, as in `geometry={geometry}`. Never dispose it: an object set through a prop is not disposed by the view either.
 
 ### Lint is the architecture
 
@@ -133,7 +137,8 @@ src/
 │   ├── views/                # canvas/ and dom/
 │   ├── hooks/                # view logic shared by controllers
 │   ├── stores/               # one folder per zustand store
-│   ├── materials/ shaders/ geometries/ textures/ postprocessingPasses/   # plain three.js and TSL
+│   ├── resources/            # descriptions of what the resource manager owns: models/ geometries/ materials/ textures/
+│   ├── shaders/ postprocessingPasses/                          # TSL node functions
 │   ├── constants/ types/ utils/                                # importable from every layer
 │   └── testing/              # test helpers and fakes, imported only by tests
 └── styles/
@@ -148,11 +153,11 @@ In koota's own terms: `ecs/` is the core, controllers and views are the features
 
 The rules live in `eslint/`, one concern per file:
 
-| File            | Enforces                                                                                       |
-| --------------- | ---------------------------------------------------------------------------------------------- |
-| `boundaries.js` | The import allow-list: what each layer may import, from the project and from packages          |
-| `callBans.js`   | What each layer may not call, such as `.spawn()` outside prefabs or `useFrame` in a controller |
-| `tests.js`      | Test guardrails: no mocks of project modules, no snapshots, no lookups by position             |
+| File            | Enforces                                                                                                                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `boundaries.js` | The import allow-list: what each layer may import, from the project and from packages                                                                    |
+| `callBans.js`   | What each layer may not call or create, such as `.spawn()` outside prefabs, `useFrame` in a controller, a loader or `new …Geometry` outside `resources/` |
+| `tests.js`      | Test guardrails: no mocks of project modules, no snapshots, no lookups by position                                                                       |
 
 - React's own rules are on as well: the recommended set of `eslint-plugin-react-hooks`.
 - A file outside every known layer is an error.
@@ -169,7 +174,7 @@ The rules live in `eslint/`, one concern per file:
 
 - **koota:** a system must pass `{ changeDetection: 'always' }` to `updateEach` for another system's `Changed` query to see its writes. Never put trackers inside `Or(...)`: ask one query per tracker. More in [koota-notes.md](.agents/references/koota-notes.md).
 - **three.js:** the renderer is `WebGPURenderer` from `three/webgpu`, which falls back to WebGL 2 by itself. Shaders are TSL from `three/tsl`. A material that takes nodes must be a node material.
-- **Loading:** a file is loaded with `loadAsset` and read with React's `use`. React Three Fiber's `useLoader` and drei's `useGLTF` and `useTexture` keep a cache of their own, so a file loaded through them is fetched a second time.
+- **Loading:** a file is described with `defineResource` and read with `useResource`. React Three Fiber's `useLoader` and drei's `useGLTF` and `useTexture` keep a cache of their own, so a file loaded through them is fetched a second time and never freed; lint bans them.
 - **Next.js:** this version differs from older ones in APIs and conventions. Read the matching guide under `node_modules/next/dist/docs/` before writing Next-specific code. Every file in `controllers/dom/` starts with `'use client'`, because the root layout is a Server Component and imports their barrel.
 
 ## References

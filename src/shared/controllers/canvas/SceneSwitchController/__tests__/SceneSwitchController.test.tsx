@@ -6,16 +6,14 @@ import { isSceneLoaded } from '@/shared/ecs/utils';
 import { useScene } from '@/shared/hooks';
 import { selectIsSceneLoading, selectLoadingProgress, useAppStore } from '@/shared/stores';
 import { createTestWorld, FAKE_MODEL_FILES, holdFakeModels, renderInCanvas, waitUntil } from '@/shared/testing';
-import { clearAsset } from '@/shared/utils';
+import { createResourceManager, defineResource } from '@/shared/utils';
 
 import { SceneSwitchController } from '..';
 
-const MODEL_URL = '/model.gltf';
-const scenes = { instant: InstantSceneController, slow: SlowSceneController };
+const model = defineResource({ loader: GLTFLoader, url: '/model.gltf' });
+const scenes = { instant: InstantSceneController, slow: SlowSceneController, sharing: SharingSceneController };
 
 describe('SceneSwitchController', () => {
-	afterEach(() => clearAsset(GLTFLoader, MODEL_URL));
-
 	it('shows the loader, with the loaded share, until the files of the scene are loaded', async () => {
 		const world = createTestWorld();
 		const { seen, StoreProbe } = createStoreProbe();
@@ -62,17 +60,34 @@ describe('SceneSwitchController', () => {
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);
 	});
 
-	it('opens a scene whose files are already loaded without a loader', async () => {
+	it('opens a scene whose files are still held by another scene without a loader', async () => {
 		const world = createTestWorld();
 		const { seen, StoreProbe } = createStoreProbe();
 		const renderer = await renderInCanvas(world, withScene('slow', <StoreProbe />));
 
 		await waitUntil(() => isSceneLoaded(world, 'slow'));
-		await renderer.update(withScene('instant', <StoreProbe />));
-		await renderer.update(withScene('slow', <StoreProbe />));
+		// The next scene needs the same file. It holds the file before the first scene lets go, so nothing is loaded again.
+		await renderer.update(withScene('sharing', <StoreProbe />));
 
-		expect(isSceneLoaded(world, 'slow')).toBe(true);
+		expect(isSceneLoaded(world, 'sharing')).toBe(true);
 		expect(seen.at(-1)?.isSceneLoading).toBe(false);
+	});
+
+	it('lets go of the files of a scene that is left while it loads', async () => {
+		const world = createTestWorld();
+		const manager = createResourceManager();
+		const { StoreProbe } = createStoreProbe();
+
+		holdFakeModels();
+
+		const renderer = await renderInCanvas(world, withScene('slow', <StoreProbe />), manager);
+
+		expect(manager.has(model)).toBe(true);
+
+		await renderer.update(withScene('instant', <StoreProbe />));
+		await waitUntil(() => !manager.has(model));
+
+		expect(isSceneLoaded(world, 'slow')).toBe(false);
 	});
 
 	it('shows the loader again when a scene that has left the screen is requested anew', async () => {
@@ -92,14 +107,15 @@ describe('SceneSwitchController', () => {
 		expect(seen.at(-1)?.isSceneLoading).toBe(true);
 	});
 
-	it('loads the files again, behind the loader, after the cache was cleared', async () => {
+	it('loads the files again, behind the loader, after nobody held them any more', async () => {
 		const world = createTestWorld();
+		const manager = createResourceManager();
 		const { seen, StoreProbe } = createStoreProbe();
-		const renderer = await renderInCanvas(world, withScene('slow', <StoreProbe />));
+		const renderer = await renderInCanvas(world, withScene('slow', <StoreProbe />), manager);
 
 		await waitUntil(() => isSceneLoaded(world, 'slow'));
 		await renderer.update(withScene('instant', <StoreProbe />));
-		clearAsset(GLTFLoader, MODEL_URL);
+		await waitUntil(() => !manager.has(model));
 		const letModelsLoad = holdFakeModels();
 
 		await renderer.update(withScene('slow', <StoreProbe />));
@@ -132,7 +148,13 @@ function InstantSceneController() {
 }
 
 function SlowSceneController() {
-	useScene('slow', spawnNothing, { assets: [[GLTFLoader, MODEL_URL]] });
+	useScene('slow', spawnNothing, { resources: [model] });
+
+	return null;
+}
+
+function SharingSceneController() {
+	useScene('sharing', spawnNothing, { resources: [model] });
 
 	return null;
 }

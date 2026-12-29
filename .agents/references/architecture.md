@@ -31,8 +31,9 @@ Every module, `shared/` or a scene, has the same layers. A scene creates only th
 | `views/canvas/`, `views/dom/` | Passive markup | Import koota, zustand, ECS code or stores; use state or effect hooks |
 | `hooks/` | View logic shared by two or more controllers | Return markup |
 | `stores/` | zustand state that no system reads | Hold anything a system reads |
-| `materials/`, `shaders/`, `geometries/`, `textures/`, `postprocessingPasses/` | Plain three.js objects and TSL node functions | Import React or koota |
-| `constants/`, `types/`, `utils/` | Plain values, type declarations, pure functions. Two utils keep a cache of what they made or loaded: `memoizeByObject` and `loadAsset` | Import project state |
+| `resources/` | Descriptions of what the resource manager owns, by kind: `models/`, `geometries/`, `materials/`, `textures/`. Also the material classes that views use as JSX | Import React or koota |
+| `shaders/`, `postprocessingPasses/` | TSL node functions | Import React or koota |
+| `constants/`, `types/`, `utils/` | Plain values, type declarations, pure functions. `createResourceManager` makes the app's resource manager, which holds its state per instance | Import project state |
 | `testing/` | Test helpers and fakes | Be imported by anything but tests |
 
 Two controllers are exceptions to the `useFrame` ban: `FrameloopController` runs the pipeline, and `EffectsController` draws the postprocessing chain.
@@ -51,7 +52,7 @@ A scene is a controller. React's mount and unmount is its lifecycle.
 ```tsx
 // scenes/helmet/controllers/canvas/HelmetSceneController/HelmetSceneController.tsx
 export const HelmetSceneController = () => {
-	const isLoaded = useScene(SCENE_NAME, spawnHelmetScene, { assets: [[GLTFLoader, HELMET_MODEL_URL]] });
+	const isLoaded = useScene(SCENE_NAME, spawnHelmetScene, { resources: [helmetGeometry, helmetMaterial, torusGeometry, toriMaterial] });
 
 	if (!isLoaded) return null;
 
@@ -83,28 +84,27 @@ export function spawnHelmetScene(scene: Scene) {
 - **Load and unload:** `useScene` loads the scene's files, then calls `loadScene`, which spawns the scene entity and runs the scene prefab. On unmount it calls `unloadScene`, which destroys the scene entity and everything spawned through it.
 - **Contents wait for the scene:** `useScene` returns whether the scene is loaded, and the scene controller renders its contents only then. When one scene replaces another in one commit, the next scene renders while the entities of the previous one are still in the world. A controller's query, such as `useQueryFirst(IsTorus)`, would find one of them and mount a mesh for it.
 - **Scoped spawn:** a prefab spawns through the `scene` it receives, which adds the `InScene` relation. There is no other way to spawn inside a scene, so nothing is left behind.
-- **Options of `useScene`:** both are optional. `assets` lists every file the scene needs, as `[Loader, url]` pairs; a scene with no files leaves it out. `owns` lists what only this scene uses: its folders of exported instances and its files under `public/scenes/<name>/`, as in `owns: [geometries, materials, [GLTFLoader, TREE_MODEL_URL]]`. On unload the instances are disposed, and each file is disposed and forgotten.
+- **Options of `useScene`:** `resources` lists everything that must be ready before the scene appears. A scene that needs nothing leaves it out.
 - **Scene systems:** wrapped with `sceneSystem(SCENE_NAME)` and exported by stage from the scene's `index.ts`. They are in the pipeline from the start and run only while the scene is loaded.
 - **Requesting a scene:** a page renders `SceneRequestController` with the scene's name. It sets `activeScene` in the app store while mounted and clears it on unmount.
 - **Switching:** `SceneSwitchController` mounts the controller of the requested scene. The previous scene unmounts at once, while the next one loads. The canvas, the camera, the lights, the ground and everything shared stay.
 - **The canvas** sits in the root layout and is mounted only while a scene is requested. A status page requests none, so it mounts no canvas and loads nothing.
 - **The world** exists in the browser only, for as long as the app is mounted. `ApplicationController` subscribes to `createAppWorldLifetime()` with `useSyncExternalStore`: subscribing creates the world, and unsubscribing destroys it.
 
-## Loading
+## Resources and loading
 
-- A scene lists its files in `assets`. Those not asked for yet start together, and each finished file is written to the app store as a share of the total.
-- `loadAsset(Loader, url)` loads a file once and returns the same promise to every caller; a component reads it with React's `use`. Its cache is the one record of what is loaded, so a scene whose files are loaded opens with no loader. `clearAsset` forgets a file.
-- The app store holds the requested scene (`activeScene`) and the scene on screen (`readyScene`). `LoadingController` shows the `Loader` view while they differ: while the scene's code downloads, its files load, or the renderer starts.
-- A controller reads a loaded file through a hook, such as `useHelmetModel`, which reads the same promise, and passes what the file holds to views as props.
+The app has one resource manager, made by `createResourceManager()` in `ApplicationController` and handed down through `ResourceManagerContext`. It is a plain object, not koota and not zustand state: no system reads a loaded model, and React reads one with `use`.
 
-A file's lifetime follows its folder:
-
-- A file under `public/shared/` stays loaded for the app's lifetime.
-- A file under `public/scenes/<name>/` belongs to that scene, which names it in `owns` as well as in `assets`. When the scene unloads, `useScene` lets go of the file with `releaseAsset`. One step later the file is forgotten, so it loads again with the scene, and `disposeAsset` frees what it holds: the geometries, materials, textures and skeletons of its objects, and the image bitmaps behind its textures.
-- The step in between is for an unload that a load follows at once, as in React's StrictMode and on a hot reload: the scene takes its files back with `keepAsset`, and nothing is freed.
-- Only the scene that owns a file uses it. A file that a second scene needs moves to `public/shared/` and out of `owns`; otherwise the second scene would draw objects that were freed.
-- `disposeAsset` frees what the file itself holds. An object that code makes from the file's objects is tied to its source with `disposeWith(source, copy)`, so it is disposed when its source is: the copy of the geometry in `useHelmetModel` and the material in `getHelmetsMaterial` are made that way.
-- A scene that is left while its files are still loading has never mounted, so it frees nothing: those files stay in the cache until the scene has been loaded and unloaded.
+- **Describing.** `defineResource({ loader, url })` describes a file, and `defineResource({ from, create })` describes one object that code makes, from the resources in `from`. Descriptions live in `resources/` folders and are the keys the manager looks things up by. One resource is one GPU object, so the manager can dispose it without being told how.
+- **Loading.** `useScene` asks the manager for the scene's `resources` while it renders, and the scene suspends until all are ready. Files that are not there yet start together, and each finished file is written to the app store as a share of the total. The app store holds the requested scene (`activeScene`) and the scene on screen (`readyScene`); `LoadingController` shows the `Loader` view while they differ.
+- **Reading.** A controller calls `useResource(resource)` and passes the result to a view as a prop. Every caller gets the same object.
+- **Holding.** A scene holds its `resources` from its first render until it unloads. A component holds what it reads with `useResource` while it is mounted. A resource holds what it is made from.
+- **Freeing.** One step after the last holder lets go, the manager frees the resource: a file with `disposeAsset`, which disposes the geometries, materials, textures and skeletons of its objects and closes the image bitmaps behind its textures; a code-made object with its own `dispose()`. A freed resource is made again the next time it is asked for.
+- **The step in between** is for a holder that lets go and asks again at once, as a scene does in React's StrictMode and on a hot reload: nothing is freed.
+- **A scene switch.** The requested scene holds its resources before the previous scene lets go, so a resource that both use is never without a holder. `SceneSwitchController` lets go for a scene that is left while it still loads.
+- **`keep: true`** makes a resource stay for the whole session once it is there. The helmet model has it.
+- **Preloading.** `useResourceManager().preload(resources)` starts resources ahead of time. They wait for their first holder.
+- **The room environment** is the one exception: it is built from the renderer, so `EnvironmentController` makes it with `getRoomEnvironment(renderer)` and it lives with the renderer.
 
 ## Stores
 

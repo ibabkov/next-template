@@ -4,7 +4,8 @@ import React from 'react';
 
 import { Helmet } from '@/scenes/helmet/views/canvas';
 import { IsHelmet } from '@/shared/ecs/traits/state';
-import { useHelmetModel, useObject3DRef } from '@/shared/hooks';
+import { useObject3DRef, useResource } from '@/shared/hooks';
+import { helmetGeometry, helmetMaterial } from '@/shared/resources';
 
 /** Draws the scene's helmet once its entity exists. */
 export const HelmetController = () => {
@@ -14,7 +15,8 @@ export const HelmetController = () => {
 };
 
 const HelmetOf = (props: { entity: Entity }) => {
-	const { geometry, material } = useHelmetModel();
+	const geometry = useResource(helmetGeometry);
+	const material = useResource(helmetMaterial);
 	const ref = useObject3DRef(props.entity);
 
 	return <Helmet ref={ref} geometry={geometry} modelMaterial={material} />;

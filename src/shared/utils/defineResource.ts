@@ -1,4 +1,7 @@
-import type { LoaderClass } from './loadAsset';
+import type { Loader, LoadingManager } from 'three';
+
+/** A three.js loader class, such as GLTFLoader. */
+export type LoaderClass<Result = unknown> = new (manager?: LoadingManager) => Loader<Result>;
 
 /** A resource that a three.js loader reads from a file. */
 export interface IFileResource<Value> {
