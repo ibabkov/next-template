@@ -2,7 +2,7 @@ import React from 'react';
 
 import { SCENE_NAME } from '@/scenes/helmet/constants';
 import { spawnHelmetScene } from '@/scenes/helmet/ecs/prefabs';
-import { foxModel, titleGeometry } from '@/scenes/helmet/resources';
+import { foxScene, titleGeometry } from '@/scenes/helmet/resources';
 import { useScene } from '@/shared/hooks';
 import { helmetGeometry, helmetMaterial, toriMaterial, torusGeometry } from '@/shared/resources';
 
@@ -12,7 +12,7 @@ import { TitleController } from '../TitleController';
 import { ToriController } from '../ToriController';
 
 /** What must be ready before the scene appears. The title and the fox are the scene's own. */
-const RESOURCES = [helmetGeometry, helmetMaterial, torusGeometry, toriMaterial, titleGeometry, foxModel];
+const RESOURCES = [helmetGeometry, helmetMaterial, torusGeometry, toriMaterial, titleGeometry, foxScene];
 
 /** The helmet scene: a helmet ringed by instanced tori. */
 export const HelmetSceneController = () => {

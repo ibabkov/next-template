@@ -112,6 +112,8 @@ describe('HelmetSceneController', () => {
 
 		const body = renderer.scene.findByProps({ name: FOX_NAME }).instance.getObjectByName(FAKE_MESH_NAME)!;
 
+		expect((body as Mesh).castShadow).toBe(true);
+
 		// The fake model's clip lifts its box by one unit over one second, and repeats.
 		await renderer.advanceFrames(30, FRAME);
 
