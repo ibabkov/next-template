@@ -100,7 +100,7 @@ A file's lifetime follows its folder:
 - A file under `public/scenes/<name>/` belongs to that scene, which names it in `owns` as well as in `assets`. When the scene unloads, `useScene` lets go of the file with `releaseAsset`. One step later the file is forgotten, so it loads again with the scene, and `disposeAsset` frees what it holds: the geometries, materials, textures and skeletons of its objects, and the image bitmaps behind its textures.
 - The step in between is for an unload that a load follows at once, as in React's StrictMode and on a hot reload: the scene takes its files back with `keepAsset`, and nothing is freed.
 - Only the scene that owns a file uses it. A file that a second scene needs moves to `public/shared/` and out of `owns`; otherwise the second scene would draw objects that were freed.
-- `disposeAsset` frees what the file itself holds. An object made from the file's objects, such as the copy of the geometry that `useHelmetModel` makes, is not part of the file and is not freed with it.
+- `disposeAsset` frees what the file itself holds. An object that code makes from the file's objects is tied to its source with `disposeWith(source, copy)`, so it is disposed when its source is: the copy of the geometry in `useHelmetModel` and the material in `getHelmetsMaterial` are made that way.
 - A scene that is left while its files are still loading has never mounted, so it frees nothing: those files stay in the cache until the scene has been loaded and unloaded.
 
 ## Stores

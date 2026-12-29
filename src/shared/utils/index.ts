@@ -1,6 +1,7 @@
 export * from './createRenderer';
 export * from './createRoomEnvironment';
 export * from './disposeAsset';
+export * from './disposeWith';
 export * from './instanceAttributeOf';
 export * from './isBrowser';
 export * from './isDesktop';

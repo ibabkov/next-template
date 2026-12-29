@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { HELMET_MODEL_URL } from '@/shared/constants';
 import { createTestWorld, renderInCanvas, waitUntil } from '@/shared/testing';
-import { clearAsset } from '@/shared/utils';
+import { clearAsset, disposeAsset, loadAsset } from '@/shared/utils';
 
 import { type IHelmetModel, useHelmetModel } from '..';
 
@@ -27,6 +27,16 @@ describe('useHelmetModel', () => {
 
 		expect(second.geometry).toBe(first.geometry);
 		expect(second.material).toBe(first.material);
+	});
+
+	it('ties its copy of the geometry to the file, so that the copy is freed with it', async () => {
+		const [model] = await readModels(1);
+		const disposed: string[] = [];
+
+		model.geometry.addEventListener('dispose', () => disposed.push('copy'));
+		disposeAsset(await loadAsset(GLTFLoader, HELMET_MODEL_URL));
+
+		expect(disposed).toEqual(['copy']);
 	});
 });
 

@@ -106,6 +106,8 @@ An idle scene draws nothing. Every action requests a frame, and a system request
 
 Pass an exported or loaded object to a view as a prop, as in `geometry={torusGeometry}`. An object set through a prop is never disposed by the view.
 
+An object that code makes from a loaded one, such as a baked geometry, is wrapped in `disposeWith(source, copy)`: it lives as long as its source.
+
 ### Lint is the architecture
 
 A rule that fails names what is wrong, why, and the fix. Follow the fix. Do not disable the rule.

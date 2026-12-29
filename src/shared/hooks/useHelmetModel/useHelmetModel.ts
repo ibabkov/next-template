@@ -3,7 +3,7 @@ import type { BufferGeometry, Mesh, MeshStandardMaterial } from 'three';
 import { type GLTF, GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 import { HELMET_MODEL_URL } from '@/shared/constants';
-import { loadAsset, memoizeByObject } from '@/shared/utils';
+import { disposeWith, loadAsset, memoizeByObject } from '@/shared/utils';
 
 export interface IHelmetModel {
 	geometry: BufferGeometry;
@@ -22,11 +22,12 @@ export function useHelmetModel(): IHelmetModel {
 /**
  * Read once per loaded file, so every caller gets the same geometry and material and they reach the GPU once.
  * The file holds one mesh under a rotated node; the rotation is applied to a copy of the geometry, so the helmet can be instanced.
+ * The copy is tied to the file's geometry: whatever frees the file frees the copy too.
  */
 const readModel = memoizeByObject((gltf: GLTF): IHelmetModel => {
 	const mesh = gltf.scene.getObjectByProperty('isMesh', true) as Mesh<BufferGeometry, MeshStandardMaterial>;
 
 	gltf.scene.updateMatrixWorld(true);
 
-	return { geometry: mesh.geometry.clone().applyMatrix4(mesh.matrixWorld), material: mesh.material };
+	return { geometry: disposeWith(mesh.geometry, mesh.geometry.clone().applyMatrix4(mesh.matrixWorld)), material: mesh.material };
 });
